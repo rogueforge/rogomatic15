@@ -195,6 +195,7 @@ register int pos;
     if (i-1 == rightring)      rightring++;
   }
   inven[pos].str = savebuf;
+  clearpack (pos);		/* Nothing of what was there before */
 
   invcount++;
 }
