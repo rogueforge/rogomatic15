@@ -767,8 +767,10 @@ int *val, *avd, *cont;
  */
 
 # define AVOID(r,c,ch) \
-  { avdmonsters[r][c] = INFINITY; \
-    if (debug (D_SCREEN | D_SEARCH)) { at((r),(c)); addch(ch); at(row,col); }}
+  { if ((r) >= 0 && (r) < 24 && (c) >= 0 && (c) < 80) { \
+      avdmonsters[r][c] = INFINITY; \
+      if (debug (D_SCREEN | D_SEARCH)) { at((r),(c)); addch(ch); at(row,col); } \
+    } }
 
 avoidmonsters ()
 { register int i, r, c, wearingstealth;
