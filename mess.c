@@ -219,6 +219,8 @@ register char *mess, *mend;
       if (MATCH("it hit")) { washit ("it"); echoit=0; }
       else if (MATCH("it misses"))  { wasmissed ("it"); echoit=0; }
       else if (MATCH("it appears confused")) ;
+      /* Rogue 5.3 on, tersely, a medusa we cannot see */
+      else if (MATCH("its gaze has confused you")) confused = 1;
       else if (MATCH("ice *")) ;
       else if (MATCH("identify what*")) echoit=0;
       else if (MATCH("item:*")) echoit=0;
