@@ -187,7 +187,7 @@ int traptype, standingonit;
   if (traptype == TRAPDOR) foundnew ();
 
   /* Set the trap type */
-  unsetrc (TELTRAP|TRAPDOR|BEARTRP|GASTRAP|ARROW|DARTRAP, r, c);
+  unsetrc (TELTRAP|TRAPDOR|BEARTRP|GASTRAP|ARROW|DARTRAP|WATERAP, r, c);
   setrc (TRAP | traptype, r, c);
 }
 
@@ -502,7 +502,7 @@ register int row, col;
       if (onrc (STUFF, row, col)) deletestuff (row, col);
       setrc (SEEN | CANGO | SAFE | HALL | EVERCLR, row, col);
       unsetrc (DOOR | ROOM | TRAP | ARROW | TRAPDOR | TELTRAP | GASTRAP |
-	       BEARTRP | DARTRAP | MONSTER | SCAREM | WALL | SLEEPER | STAIRS,
+	       BEARTRP | DARTRAP | WATERAP | MONSTER | SCAREM | WALL | SLEEPER | STAIRS,
 	       row, col);
       break;
 
@@ -518,7 +518,7 @@ register int row, col;
       if (onrc (STUFF, row, col)) deletestuff (row, col);
       setrc (SEEN | CANGO | SAFE | DOOR | WALL | EVERCLR, row, col);
       unsetrc (ROOM | TRAP | ARROW | TRAPDOR | TELTRAP | GASTRAP | BEARTRP |
-               DARTRAP | MONSTER | SCAREM | HALL | SLEEPER, row, col);
+               DARTRAP | WATERAP | MONSTER | SCAREM | HALL | SLEEPER, row, col);
       clearcurrect();  /* LGCH: redo currentrectangle */
       break;
 
@@ -532,7 +532,7 @@ register int row, col;
     case '.':
       /* The square cant be any of these */
       unsetrc (HALL | DOOR | MONSTER | SCAREM | WALL | TRAP | ARROW |
-               TRAPDOR | TELTRAP | GASTRAP | BEARTRP | DARTRAP, row, col);
+               TRAPDOR | TELTRAP | GASTRAP | BEARTRP | DARTRAP | WATERAP, row, col);
 
       if (!onrc (ROOM, row, col))		/* New room? */
         unmarkexplored (row, col);
@@ -578,7 +578,7 @@ register int row, col;
     case '*':
       setrc (SEEN | CANGO | SAFE | EVERCLR, row, col);
       unsetrc (DOOR | TRAP | ARROW | TRAPDOR | TELTRAP | GASTRAP | BEARTRP |
-               DARTRAP | MONSTER | WALL | SLEEPER, row, col);
+               DARTRAP | WATERAP | MONSTER | WALL | SLEEPER, row, col);
       if (ch != '?') unsetrc (SCAREM, row, col);
       if (!onrc (BEEN, row, col) || !onrc(STAIRS, row, col) || !cosmic)
       { addstuff (ch, row, col); unsetrc (STAIRS, row, col); }
@@ -603,7 +603,7 @@ register int row, col;
         deletestuff (row, col);
       setrc (SEEN | CANGO | SAFE | ROOM | STAIRS | EVERCLR, row, col);
       unsetrc (DOOR | HALL | TRAP | ARROW | TRAPDOR | TELTRAP | GASTRAP | 
-	       BEARTRP | DARTRAP | MONSTER | SCAREM | SLEEPER,
+	       BEARTRP | DARTRAP | WATERAP | MONSTER | SCAREM | SLEEPER,
                row, col);
       stairrow = row;
       staircol = col;
@@ -699,7 +699,7 @@ teleport ()
     while (r > 1 && r < 23 && c > 0 && c < 79)
     { if (onrc (WALL | DOOR | HALL, r, c)) break;
       if (onrc (TRAP, r, c))
-      { if (!onrc (ARROW|DARTRAP|GASTRAP|BEARTRP|TRAPDOR|TELTRAP, r, c))
+      { if (!onrc (ARROW|DARTRAP|GASTRAP|BEARTRP|TRAPDOR|TELTRAP|WATERAP, r, c))
           saynow ("Assuming teleport trap at %d, %d", r, c);
 	break;
       }
