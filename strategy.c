@@ -482,6 +482,7 @@ char c;
       streq (monster, "leprechaun") ||
       streq (monster, "nymph") ||
       streq (monster, "wraith") ||
+      streq (monster, "jabberwock") ||
       streq (monster, "purple worm") )
     return (0);
 
