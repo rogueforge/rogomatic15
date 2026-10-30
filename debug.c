@@ -37,7 +37,7 @@ dwait(int msgtype, char *f, ...)
 
   /* Build the actual message */
   va_start(ap,f);
-  vsprintf (msg, f, ap);
+  vsnprintf (msg, sizeof msg, f, ap);
   va_end(ap);
   /* Log the message if the error is severe enough */
   if (!replaying && (msgtype & (D_FATAL | D_ERROR | D_WARNING)))
