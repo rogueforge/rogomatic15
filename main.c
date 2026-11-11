@@ -383,6 +383,7 @@ char *argv[];
       exit (1);
     }
     setbuf (trogue, (char *) NULL);
+    setbuf (frogue, (char *) NULL);	/* So select() sees what is unread */
   }
 
   /* The second argument to player is the process id of Rogue */
