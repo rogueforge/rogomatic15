@@ -26,7 +26,7 @@ char ch, *str;
 
   /* Ancient versions of Rogue had no wands or staves */
   if (ch == '/' && stlmatch (str, "unknown"))
-    version = RV36A;
+    version = RV34A;
 
   /* Dont map any unknown character */
   else if (stlmatch (str, "unknown"))

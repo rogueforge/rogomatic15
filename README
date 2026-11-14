@@ -157,7 +157,7 @@ Rogomatic to play.
 		-f	Full listing, shows gene values and scores
 		-mNN	Max gene pool size (limit of 100, learn.c:MAXM)
 		-s	Random number seed for new gene pool (-i option)
-		-v	Version to list/initial (one of 361,362,521,522,531)
+		-v	Version to list/initial (one of 341,361,521,522,531,544)
 
 4.0 MORE ABOUT FILES
 

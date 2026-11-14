@@ -137,7 +137,7 @@ int   onat;                             /* 0 ==> Wait for waitstr
   /* While we have not reached the end of the Rogue input, read */
   /* characters from Rogue and figure out what they mean.       */
   while ((*s) ||
-         ((!hasted || version != RV36A) && onat && row == 0))
+         ((!hasted || version != RV34A) && onat && row == 0))
   { /* Stop once the 'Illegal command' marker we wait for is parsed */
     if (illcmd && row > 0 && strcmp (waitstr, ill) == 0)
     { illcmd = 0; break; }
@@ -409,7 +409,7 @@ int   onat;                             /* 0 ==> Wait for waitstr
   }
 
   /* Rogue 3.4 says only that 'z' is not in the pack, not what is */
-  if (version == RV36A) checkrange = 0;
+  if (version == RV34A) checkrange = 0;
 
   if (version < RV53A && checkrange && !pending ())
   { command (T_OTHER, "Iz"); checkrange = 0; }
@@ -1040,9 +1040,10 @@ pauserogue ()
 
 /*
  * getrogver: Read the output of the Rogue version command
- *            and set version. RV36B = 362 (3.6 with wands) 
- *            and RV52A = 521 (5.2). Note that RV36A is 
- *            infered when we send a "//" command to identify
+ *            and set version. RV34A = 341 (3.4, no wands),
+ *            RV36A = 361 (3.6) and RV52A = 521 (5.2). A Rogue
+ *            that calls itself 3.6 and has no wands is taken
+ *            for 3.4 when we send a "//" command to identify
  *            wands.
  *
  * Get version from first 2000 chars of a log file	Feb 9, 1985 - mlm
@@ -1082,8 +1083,8 @@ getrogver ()
     getrogue (ill, 2);
   }
 
-  if (stlmatch (versionstr, "3.4"))		version = RV36A;
-  else if (stlmatch (versionstr, "3.6"))	version = RV36B;
+  if (stlmatch (versionstr, "3.4"))		version = RV34A;
+  else if (stlmatch (versionstr, "3.6"))	version = RV36A;
   else if (stlmatch (versionstr, "5.2"))	version = RV52A;
   else if (stlmatch (versionstr, "5.3"))	version = RV53A;
   else if (stlmatch (versionstr, "5.4"))	version = RV54A;

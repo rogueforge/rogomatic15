@@ -152,7 +152,7 @@ int i;
    * better than a mace or a long sword, and not as good as a two handed
    * sword.
    */
-  else if (version == RV36B && inven[i].type == wand &&
+  else if (version == RV36A && inven[i].type == wand &&
            streq (inven[i].str, "striking") && inven[i].charges != 0)
     return (100);
   /* Under special circumstances, arrows are valid weapons (Hee hee) */
@@ -194,11 +194,11 @@ int i;
    * to kill something, we assume it is a valuable arrow.
    */
 
-  else if (cheat && version <= RV36B && usingarrow && goodarrow > 20 &&
+  else if (cheat && version <= RV36A && usingarrow && goodarrow > 20 &&
            i == currentweapon)
     return (1800);
 
-  else if (cheat && version <= RV36B && stlmatch (inven[i].str, "arrow") &&
+  else if (cheat && version <= RV36A && stlmatch (inven[i].str, "arrow") &&
            inven[i].count == 1 && !itemis (i, WORTHLESS) && 
            (!badarrow || i != currentweapon))
   { hitplus = 50;  damplus = 50; }
@@ -574,7 +574,7 @@ int strength;
   
   if (strength < 700) bonus = strength/100 - 7;
 
-  else if (version > RV36B)
+  else if (version > RV36A)
   { if (strength < 1700) bonus = 0;
     else if (strength < 2100) bonus = 1;
     else if (strength < 3100) bonus = 2;
@@ -601,7 +601,7 @@ int strength;
 
   if (strength < 700) bonus = strength/100 - 7;
 
-  else  if (version > RV36B)
+  else  if (version > RV36A)
   { if (strength < 1600) bonus = 0;
     else if (strength < 1800) bonus = 1;
     else if (strength < 1900) bonus = 2;

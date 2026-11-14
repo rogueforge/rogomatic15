@@ -515,7 +515,7 @@ int obj;
 { return (! (protected ||
 	     armorclass (obj) > 8 || armorclass (obj) < -5 ||
 	     itemis (obj, PROTECTED) ||
-	     stlmatch (inven[obj].str, "leather") && version > RV36B));
+	     stlmatch (inven[obj].str, "leather") && version > RV36A));
 }
 
 /*

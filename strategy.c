@@ -742,7 +742,7 @@ int adj;		/* How many attackers are there? */
    * Haste ourselves?
    */
    
-  if (!hasted && version > RV36B && (turns > 0 || live_for (1)) &&
+  if (!hasted && version > RV36A && (turns > 0 || live_for (1)) &&
       die_in (2) && (obj = havenamed (potion, "haste self")) != NONE &&
       quaff (obj))
     return (1);

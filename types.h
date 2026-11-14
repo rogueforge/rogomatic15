@@ -141,8 +141,8 @@ extern char	*_unctrl[];
 # define NUMMOVES	(17)
 
 /* Version numbers */
-# define RV36A		(361)	/* OLDROG: Rogue 3.6 w/o wands */
-# define RV36B		(362)	/* CURROG: Rogue 3.6 with wands */
+# define RV34A		(341)	/* OLDROG: Rogue 3.4, no wands */
+# define RV36A		(361)	/* CURROG: Rogue 3.6 */
 # define RV52A		(521)	/* NEWROG: Rogue 5.2 */
 # define RV52B		(522)	/* Rogue 5.2 with maze rooms */
 # define RV53A		(531)	/* Rogue 5.3 new monsters */

@@ -116,7 +116,7 @@ quaffpotion ()
    * That is a bug of the Rogue 3.6 we cheat against, and of no other:
    * in a Rogue 3.6 without it, a second potion ends the haste.
    */
-  if (cheat && !doublehasted && version == RV36B &&
+  if (cheat && !doublehasted && version == RV36A &&
       ((hasted && (obj = havenamed (potion, "haste self")) != NONE) ||
        ((obj = havemult (potion, "haste self", 2)) != NONE)) &&
       quaff (obj))
@@ -249,7 +249,7 @@ readscroll ()
        (obj2 = unidentified (wand)) != NONE ||
        (obj2 = unidentified (rscroll)) != NONE ||
        Level > 10 && (obj2 = unknown (wand)) != NONE ||
-       ((cheat || version == RV36A) &&
+       ((cheat || version == RV34A) &&
         ((obj2 = unknown (potion)) != NONE ||
          (obj2 = haveother (rscroll, obj)) != NONE))))
   { prepareident (obj2, obj);
@@ -285,7 +285,7 @@ readscroll ()
   { prepareident (pickident (obj), obj);
 
     /* Go to a corner to read the scroll */
-    if (version <= RV36B && !know (rscroll, "create monster") && gotocorner ())
+    if (version <= RV36A && !know (rscroll, "create monster") && gotocorner ())
       return (1);
 
     /* Must put on our good armor first */
@@ -433,7 +433,7 @@ register int turns;
 findarrow ()
 {
   /* If wrong version, not cheating or must go find food, then forget it */
-  if (version > RV36B || !cheat || hungry())  
+  if (version > RV36A || !cheat || hungry())  
     return (0);
 
   else if (!usingarrow && foundarrowtrap && !on (ARROW) &&
@@ -479,7 +479,7 @@ register int running; /* True ==> dont do anything fancy */
   /* Dont go down until we have killed five monsters in one blow.   */
   /* While waiting, run back and forth to look for monsters.        */
 
-  if (cheat && version <= RV36B && !running &&
+  if (cheat && version <= RV36A && !running &&
       foundarrowtrap && usingarrow && 
       have (food) != NONE && goodarrow < 5 && waitaround ())
   { saynow ("Checking out arrow...");

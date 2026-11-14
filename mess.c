@@ -302,7 +302,7 @@ register char *mess, *mend;
       else if (MATCH("this potion tastes * dull")) infer (potion, "thirst quenching");
       else if (MATCH("this potion tastes pretty")) infer (potion, "thirst quenching");
       else if (MATCH("this potion tastes like apricot juice"))
-      { infer (potion, "see invisible"); if (version == RV36A) sendnow ("%c", ESC); }
+      { infer (potion, "see invisible"); if (version == RV34A) sendnow ("%c", ESC); }
       else if (MATCH("this scroll seems to be blank")) infer (rscroll, "blank paper");
       else if (MATCH("the * bounces")) ;
       else if (MATCH("the * vanishes as it hits the ground"))
@@ -386,8 +386,8 @@ register char *mess, *mend;
        * say "you feel yourself moving much faster" all the same.
        */
       else if (MATCH("you faint from exhaustion"))
-      { if (cheat && version == RV36B) doublehasted = 1;
-        else { hasted = 0; fainted = (version == RV36B); }
+      { if (cheat && version == RV36A) doublehasted = 1;
+        else { hasted = 0; fainted = (version == RV36A); }
       }
       else if (MATCH("you feel less confused now")) confused = 0;
       else if (MATCH("you feel less trip*")) confused = 0;
@@ -437,7 +437,7 @@ register char *mess, *mend;
       { if (version == RV52A) { infer (potion, "monster detection"); } }
       else if (MATCH("you are transfixed")) washit ("floating eye");
       else if (MATCH("you are frozen")) washit ("ice monster");
-      else if (MATCH("you faint")) {echoit=0; if (version<RV36B) eat();}
+      else if (MATCH("you faint")) {echoit=0; if (version<RV36A) eat();}
       else if (MATCH("you freak out")) echoit = 0;
       else if (MATCH("you fell into a trap!")) ;
       else if (MATCH("yum*")) echoit=0;
