@@ -71,16 +71,6 @@ command (int tmode, char *f, ...)
   if (hasted && version < RV52A && (streq (cmd, "s") || streq (cmd, "1s")))
     strcpy (cmd, "2s");
 
-  /*
-   * So is any other single action and its ';'.  If we send the same
-   * one again and again, waiting for a monster to make its move, it
-   * never will: every tenth time rest a turn first.
-   */
-  if (hasted && version < RV52A && streq (hastecom, cmd))
-  { if (++hastecount % 10 == 0) send ("2s"); }
-  else
-  { strncpy (hastecom, cmd, 31); hastecom[31] = '\0'; hastecount = 1; }
-
   /* Echo the command if in transparent mode */
   if (transparent)		showcommand (cmd);
   else if (cmdonscreen)		clearcommand ();

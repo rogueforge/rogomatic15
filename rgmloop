@@ -68,6 +68,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 VERSION = '5.2'
 LOGNAME = re.compile(r'^(.{1,4})\.(\d+)\.(-?\d+)$')
 LEVEL = re.compile(rb'Level: *(\d+)')
+# What a game sends to clear the screen, and the start of a sequence
+# the rest of which has yet to come
+ERASE = re.compile(rb'\033\[[0-3]?J')
+PARTIAL = re.compile(rb'\033(\[[0-9;?]*)?$')
 GAME_ROWS, GAME_COLS = 24, 80
 
 
@@ -386,6 +390,17 @@ def transfixed(path):
     return at >= 0 and text.find(b'move again', at) < 0
 
 
+def rogue_ready(cfg):
+    """Is Rogue there to be played?  Not while it is being built again,
+    as it is from time to time while someone works on it: then there
+    is no file, or one the linker has not finished."""
+    try:
+        age = time.time() - os.stat(cfg.rogue).st_mtime
+    except OSError:
+        return False
+    return age > 2 and os.access(cfg.rogue, os.X_OK)
+
+
 def save_seed(cfg, seed):
     """Note the seed for the next run to start from."""
     if cfg.seedfile:
@@ -519,18 +534,31 @@ def main():
     rows = shutil.get_terminal_size().lines if watch else 0
     status_row = GAME_ROWS + 2 if rows >= GAME_ROWS + 2 else 0
 
+    line = b''                      # our status line, under the game
+    repaint = False                 # it has to be written again
+
+    def paint():
+        nonlocal repaint
+        out.write(b'\0337\033[%d;1H\033[K%s\0338' % (status_row, line))
+        out.flush()
+        repaint = False
+
     def status(text):
+        nonlocal line, repaint
         if not watch:
             print(text, flush=True)
         elif status_row:
-            out.write(b'\0337\033[%d;1H\033[K%s\0338'
-                      % (status_row, text[:120].encode()))
-            out.flush()
+            line, repaint = text[:120].encode(), True
+            if not midway:
+                paint()
 
     games = {}                      # slot -> Game
     shown = None                    # the Game on screen in watch mode
+    midway = False                  # its output stopped inside a sequence
     next_seed, started = cfg.seed, 0
     stopping = False
+    rogue_here = True               # Rogue is there to be played
+    at_once = 0                     # games in a row that ended at once
 
     def stop(*_):
         nonlocal stopping
@@ -545,9 +573,15 @@ def main():
 
     try:
         while True:
+            # Play nothing while Rogue is away, and wait for it.
+            if rogue_ready(cfg) != rogue_here:
+                rogue_here = not rogue_here
+                status('rgmloop: %s' % ('rogue is back, playing on' if rogue_here
+                       else 'no rogue at %s, waiting for it' % cfg.rogue))
+
             # Start games in free slots.
             for slot in range(cfg.jobs):
-                if stopping or slot in games:
+                if stopping or not rogue_here or slot in games:
                     continue
                 if cfg.games and started >= cfg.games:
                     continue
@@ -555,11 +589,15 @@ def main():
                 next_seed += 1
                 save_seed(cfg, next_seed)
                 started += 1
-            if not games:
+            if not games and (stopping or rogue_here
+                              or (cfg.games and started >= cfg.games)):
                 break
-            if watch and shown not in games.values():
+            if watch and games and shown not in games.values():
                 shown = games[min(games)]
                 out.write(b'\033[H\033[J')
+                midway = False
+                if status_row:
+                    paint()
 
             ready, _, _ = select.select([g.fd for g in games.values()], [], [], 1.0)
             now = time.time()
@@ -572,6 +610,15 @@ def main():
                     elif g is shown:
                         out.write(data)
                         out.flush()
+                        # A game that clears the screen, as each does for
+                        # every new level, clears our line with it: put
+                        # it back, but never into the middle of a
+                        # sequence of the game's own
+                        midway = bool(PARTIAL.search(data))
+                        if status_row and ERASE.search(data):
+                            repaint = True
+                        if repaint and not midway:
+                            paint()
                 if not done:
                     why = 'stopped' if stopping else g.overdue(now)
                     if why:
@@ -583,6 +630,14 @@ def main():
                     if r['verdict'] != 'stopped':
                         tally.add(r)
                         status(tally.line(r))
+                        # A Rogue or a player that does not start is no
+                        # game: stop before the seeds are all spent on it
+                        at_once = at_once + 1 if r['verdict'] not in (
+                            'died', 'winner') and float(r['seconds']) < 2 else 0
+                        if at_once >= 20 and not stopping:
+                            stopping = True
+                            status('rgmloop: 20 games in a row ended at once '
+                                   '(%s), stopping' % r['verdict'])
     finally:
         # Games cut short are played again next time
         save_seed(cfg, min([g.seed for g in games.values()] + [next_seed]))

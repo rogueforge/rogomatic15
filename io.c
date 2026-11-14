@@ -136,8 +136,7 @@ int   onat;                             /* 0 ==> Wait for waitstr
   illcmd = 0;
   /* While we have not reached the end of the Rogue input, read */
   /* characters from Rogue and figure out what they mean.       */
-  while ((*s) ||
-         ((!hasted || version != RV34A) && onat && row == 0))
+  while ((*s) || (onat && row == 0))
   { /* Stop once the 'Illegal command' marker we wait for is parsed */
     if (illcmd && row > 0 && strcmp (waitstr, ill) == 0)
     { illcmd = 0; break; }
@@ -235,6 +234,13 @@ int   onat;                             /* 0 ==> Wait for waitstr
         if (!terped)			/* Interpret the message */
         { terpmes (); terped = 1; }
         newmsg = 0; pend = 0;
+
+        /*
+         * The --More-- is still on Rogue's screen, and what Rogue
+         * writes next takes it to be: a letter of the next message
+         * that is already there is not sent again.  Put it back.
+         */
+        if (col >= 8 && col <= 80) memcpy (&screen[0][col - 8], "--More--", 8);
 
         /*
          * The ';' we sent with the space gets an 'Illegal command' of
@@ -1075,9 +1081,18 @@ getrogver ()
   { sendnow ("v;");
     getrogue ("ersion ", 0);
 
-    /* Never copy more than fits, whatever Rogue sent */
-    while ((ch = getroguetoken ()) != ' ' && ch != EOF)
+    /*
+     * Never copy more than fits, whatever Rogue sent.  And put what we
+     * read here into our copy of the top line, where Rogue has it: it
+     * does not send again a letter of the next message that is there
+     * already.
+     */
+    while ((ch = getroguetoken ()) != EOF)
+    { if (row == 0 && col >= 0 && col < 80 && ch >= ' ' && ch <= '~')
+        screen[0][col++] = ch;
+      if (ch == ' ') break;
       if (vstr < versionstr + 31) *(vstr++) = ch;
+    }
     if (vstr > versionstr) --vstr;
     *vstr = '\0';
     getrogue (ill, 2);
