@@ -8,6 +8,11 @@ log and last screen kept under runs/keep/ for study.  A game in which
 a floating eye holds the hero for ever is recorded as "transfixed"
 and kept, but is Rogue's doing and not counted as a problem.
 
+Starving is common and mostly bad luck, so those games are forgotten
+too, unless one level took --slow-level commands or more, several
+times the usual: that hero was going round in circles, and the game
+is kept as "slowlevel".
+
 A game whose Rogue goes away before it is over is kept as "roguegone".
 Rogue saves the game and exits on a fault of its own just as it does
 when it is killed from outside, so this is all that shows of a crash
@@ -55,6 +60,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # next to this directory.
 ROGUE = os.path.join(os.path.dirname(HERE), 'rogue5.2-linux', 'src', 'rogue')
 LOGNAME = re.compile(r'^(.{1,4})\.(\d+)\.(-?\d+)$')
+LEVEL = re.compile(rb'Level: *(\d+)')
 GAME_ROWS, GAME_COLS = 24, 80
 
 
@@ -95,6 +101,9 @@ def parse_args():
                         '(default 25); later ones are only counted')
     p.add_argument('--keep-all', action='store_true',
                    help='keep the log of every game, not only the bad ones')
+    p.add_argument('--slow-level', type=int, default=1500, metavar='N',
+                   help='keep a starved game in which one level took N '
+                        'commands or more (default 1500)')
     return p.parse_args()
 
 
@@ -276,8 +285,15 @@ class Game:
         keepdir = os.path.join(self.cfg.dir, 'keep')
         # Deaths the player might have avoided are kept for study too
         kind = verdict
+        busiest = ''
         if verdict == 'died' and killer.startswith('star'):
             kind = 'starved'
+            # Not bad luck if one level took several times the usual
+            most, where, total = busiest_level(os.path.join(self.dir, log))
+            busiest = 'busiest_level %d: %d of %d commands\n' \
+                      % (where, most, total)
+            if most >= self.cfg.slow_level:
+                kind = 'slowlevel'
         elif verdict == 'died' and killer.startswith(('quit', 'user')):
             kind = 'quit'
         have = sum(1 for n in os.listdir(keepdir) if n.endswith('-' + kind))
@@ -304,15 +320,38 @@ class Game:
             with open(os.path.join(kept, 'info'), 'w') as f:
                 f.write('seed %d\nverdict %s\nkiller %s\nlevel %s\nscore %s\n'
                         'seconds %.0f\nrogue %s\nmax_turns %d\n'
-                        'rogue_saved %s\n'
+                        'rogue_saved %s\n%s'
                         % (self.seed, verdict, killer, level, score, secs,
                            self.cfg.rogue, self.cfg.max_turns,
-                           'yes' if saved else 'no'))
+                           'yes' if saved else 'no', busiest))
         shutil.rmtree(self.dir, ignore_errors=True)
         trim_logs(self.cfg.rgmdir)
         return dict(time=time.strftime('%Y-%m-%d %H:%M:%S'), seed=self.seed,
                     verdict=verdict, killer=killer or '', level=level,
                     score=score, seconds='%.0f' % secs, kept=kept)
+
+
+def busiest_level(path):
+    """How many commands the busiest level of a logged game took, which
+    level that was, and how many the whole game took.  Rogue clears the
+    screen for a new level and draws the status line with its number;
+    it clears it for other things too, the tombstone for one."""
+    try:
+        with open(path, 'rb') as f:
+            text = f.read()
+    except OSError:
+        return 0, 0, 0
+    level, levels, total = 0, [[0, 0]], 0
+    for part in text.split(b'\nC: "')[1:]:
+        levels[-1][1] += 1              # the command, then Rogue's answer
+        total += 1
+        at = part.rfind(b'{ff}')
+        m = LEVEL.search(part, at) if at >= 0 else None
+        if m and int(m.group(1)) != level:
+            level = int(m.group(1))
+            levels.append([level, 0])
+    most, where = max((n, lev) for lev, n in levels)
+    return most, where, total
 
 
 def transfixed(path):
