@@ -24,9 +24,16 @@ again at the same command, a kill does not.
   ./rgmloop --watch --jobs 8         show one game, 7 more in background
   ./rgmloop --seed 9636 --games 1 --watch     replay one seed
   ./rgmloop --check --games 500 --jobs 8      hunt for memory errors
+  ./rgmloop --version 3.4 --watch --jobs 6    play Rogue 3.4
+
+Rogue 5.2 is played unless --version names another, built in
+../rogue<version>-linux/src.  Each other version keeps its results,
+kept games, seeds and learning files in a directory of its own,
+runs/<version>, so a loop can run for each version at the same time:
+give each its own tmux window.  Two loops cannot share a directory.
 
 --check plays the memory-checked builds made by 'make -f Makefile.linux
-check' here and in ../rogue5.2-linux/src.  They run slower,
+check' here and in the Rogue source.  They run slower,
 and stop with a report the moment either program reads or writes
 outside an array or uses freed memory; the report is kept with the game.
 
@@ -56,9 +63,9 @@ import termios
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# Rogue 5.2 built from the linux branch of the reconstruction, cloned
-# next to this directory.
-ROGUE = os.path.join(os.path.dirname(HERE), 'rogue5.2-linux', 'src', 'rogue')
+# Each Rogue is built from the linux branch of its reconstruction,
+# cloned next to this directory as rogue<version>-linux.
+VERSION = '5.2'
 LOGNAME = re.compile(r'^(.{1,4})\.(\d+)\.(-?\d+)$')
 LEVEL = re.compile(rb'Level: *(\d+)')
 GAME_ROWS, GAME_COLS = 24, 80
@@ -84,11 +91,15 @@ def parse_args():
                         'called hung (default 60)')
     p.add_argument('--max-seconds', type=int, default=1800,
                    help='wall clock limit for one game (default 1800)')
+    p.add_argument('--version', default=VERSION, metavar='V',
+                   help='version of Rogue to play, as in 3.4 (default %s)'
+                        % VERSION)
     p.add_argument('--rogue', default=None,
-                   help='rogue binary (default ../rogue5.2-linux/src/rogue)')
-    p.add_argument('--dir', default=os.path.join(HERE, 'runs'),
+                   help='rogue binary (default ../rogue<version>-linux/src/rogue)')
+    p.add_argument('--dir', default=None,
                    help='where results, kept games and learning files go '
-                        '(default ./runs)')
+                        '(default ./runs for Rogue %s, ./runs/<version> for '
+                        'any other)' % VERSION)
     p.add_argument('--knobs', default=None, metavar='A,B,C,D,E,F,G,H',
                    help='play every game with these eight knob values '
                         '(srch,door,rest,arch,exper,run,wake,food) and do '
@@ -430,11 +441,15 @@ class Tally:
 
 
 def setup(cfg):
+    if not re.fullmatch(r'[0-9][0-9.]*', cfg.version):
+        sys.exit('rgmloop: %s is not a version of Rogue' % cfg.version)
+    if cfg.dir is None:
+        cfg.dir = os.path.join(HERE, 'runs')
+        if cfg.version != VERSION:
+            cfg.dir = os.path.join(cfg.dir, cfg.version)
     cfg.dir = os.path.abspath(cfg.dir)
     cfg.rgmdir = os.path.join(cfg.dir, 'rgmdir')
     cfg.terminfo = os.path.join(cfg.dir, 'terminfo')
-    os.makedirs(cfg.rgmdir, exist_ok=True)
-    os.makedirs(os.path.join(cfg.dir, 'keep'), exist_ok=True)
     if len(cfg.rgmdir) > 70:
         sys.exit('rgmloop: %s is too long a path for the player' % cfg.rgmdir)
     if not re.fullmatch(r'[A-Za-z0-9/._-]+', cfg.rgmdir):
@@ -449,7 +464,8 @@ def setup(cfg):
         sys.exit("rgmloop: rogomatic is not built, run 'make -f Makefile.linux' first")
 
     if cfg.rogue is None:
-        cfg.rogue = ROGUE
+        cfg.rogue = os.path.join(os.path.dirname(HERE),
+                                 'rogue%s-linux' % cfg.version, 'src', 'rogue')
     if not os.access(cfg.rogue, os.X_OK):
         sys.exit('rgmloop: no rogue binary at %s, use --rogue' % cfg.rogue)
     cfg.rogue = os.path.abspath(cfg.rogue)
@@ -465,10 +481,22 @@ def setup(cfg):
         sys.exit('rgmloop: rogomatic takes a path to Rogue of at most 77 '
                  'letters, digits and /._- : %s' % cfg.rogue)
 
+    os.makedirs(cfg.rgmdir, exist_ok=True)
+    os.makedirs(os.path.join(cfg.dir, 'keep'), exist_ok=True)
+
     # Rogue needs the Rog-O-Matic pseudo terminal as a terminfo entry.
     if not os.path.exists(os.path.join(cfg.terminfo, 'r', 'rg')):
         subprocess.run(['tic', '-o', cfg.terminfo,
                         os.path.join(HERE, 'rterm.tic')], check=True)
+
+    # Each game clears its slot directory before it starts, another
+    # loop's game with it: one loop to a directory.
+    cfg.lock = open(os.path.join(cfg.dir, 'lock'), 'w')
+    try:
+        fcntl.flock(cfg.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit('rgmloop: another rgmloop is playing in %s, give this one '
+                 'a --dir of its own' % cfg.dir)
 
     # With no --seed, carry on from where the last run in this
     # directory stopped; the first time, start from the clock.
