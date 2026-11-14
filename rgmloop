@@ -8,6 +8,12 @@ log and last screen kept under runs/keep/ for study.  A game in which
 a floating eye holds the hero for ever is recorded as "transfixed"
 and kept, but is Rogue's doing and not counted as a problem.
 
+A game whose Rogue goes away before it is over is kept as "roguegone".
+Rogue saves the game and exits on a fault of its own just as it does
+when it is killed from outside, so this is all that shows of a crash
+in Rogue.  Type the log into Rogue again with rgmrerun: a fault comes
+again at the same command, a kill does not.
+
   ./rgmloop --watch                  play forever, show the games
   ./rgmloop --games 200 --jobs 8     200 games, 8 at a time, no display
   ./rgmloop --watch --jobs 8         show one game, 7 more in background
@@ -254,6 +260,10 @@ class Game:
             verdict = 'fatal'
         elif killer.startswith('tota'):
             verdict = 'winner'
+        elif killer.startswith('unkn'):
+            # The player never learned how the game ended: Rogue went
+            # away in the middle of it
+            verdict = 'roguegone'
         else:
             verdict = 'died'
 
@@ -287,11 +297,17 @@ class Game:
                             os.path.join(kept, name))
             with open(os.path.join(kept, 'screen.raw'), 'wb') as f:
                 f.write(self.tail)
+            # A Rogue that catches a signal, a fault of its own among
+            # them, saves the game before it exits
+            saved = [n for n in ('rgm.save', 'rogue.save')
+                     if os.path.exists(os.path.join(self.dir, n))]
             with open(os.path.join(kept, 'info'), 'w') as f:
                 f.write('seed %d\nverdict %s\nkiller %s\nlevel %s\nscore %s\n'
                         'seconds %.0f\nrogue %s\nmax_turns %d\n'
+                        'rogue_saved %s\n'
                         % (self.seed, verdict, killer, level, score, secs,
-                           self.cfg.rogue, self.cfg.max_turns))
+                           self.cfg.rogue, self.cfg.max_turns,
+                           'yes' if saved else 'no'))
         shutil.rmtree(self.dir, ignore_errors=True)
         trim_logs(self.cfg.rgmdir)
         return dict(time=time.strftime('%Y-%m-%d %H:%M:%S'), seed=self.seed,
