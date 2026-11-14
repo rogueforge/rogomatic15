@@ -73,6 +73,7 @@ LEVEL = re.compile(rb'Level: *(\d+)')
 ERASE = re.compile(rb'\033\[[0-3]?J')
 PARTIAL = re.compile(rb'\033(\[[0-9;?]*)?$')
 GAME_ROWS, GAME_COLS = 24, 80
+TICKS = os.sysconf('SC_CLK_TCK')
 
 
 def parse_args():
@@ -93,6 +94,9 @@ def parse_args():
     p.add_argument('--idle', type=int, default=60,
                    help='seconds without screen output before a game is '
                         'called hung (default 60)')
+    p.add_argument('--busy', type=int, default=3,
+                   help='seconds of processor time a silent game may use '
+                        'before it is called hung (default 3)')
     p.add_argument('--max-seconds', type=int, default=1800,
                    help='wall clock limit for one game (default 1800)')
     p.add_argument('--version', default=VERSION, metavar='V',
@@ -136,6 +140,7 @@ class Game:
         self.tail = b''
         self.start = self.last_output = time.time()
         self.verdict = None
+        self.quiet_cpu = None           # processor time when it fell silent
 
         env = dict(os.environ)
         env.update(SEED=str(seed), RGMDIR=cfg.rgmdir, TERMINFO=cfg.terminfo,
@@ -179,14 +184,39 @@ class Game:
         if not data:
             return None
         self.last_output = time.time()
+        self.quiet_cpu = None
         self.tail = (self.tail + data)[-20000:]
         return data
+
+    def cpu(self):
+        """Processor time the player and its Rogue have used, in seconds."""
+        ticks = 0
+        try:
+            kids = open('/proc/%d/task/%d/children'
+                        % (self.pid, self.pid)).read().split()
+            for pid in [self.pid] + [int(k) for k in kids]:
+                stat = open('/proc/%d/stat' % pid).read().rsplit(')', 1)[1].split()
+                ticks += int(stat[11]) + int(stat[12])
+        except (OSError, IndexError, ValueError):
+            pass
+        return ticks / TICKS
 
     def overdue(self, now):
         if now - self.last_output > self.cfg.idle:
             return 'hang'
         if now - self.start > self.cfg.max_seconds:
             return 'timeout'
+        # Silent and busy: a game that waits for the other side uses no
+        # processor, and a turn takes next to none.  One that has used
+        # seconds of it without a word is playing on by itself, as Rogue
+        # does when a floating eye holds the hero for good.  No need to
+        # watch that for a minute.
+        if now - self.last_output > 2:
+            used = self.cpu()
+            if self.quiet_cpu is None:
+                self.quiet_cpu = used
+            elif used - self.quiet_cpu > self.cfg.busy:
+                return 'hang'
         return None
 
     def diagnose(self):
