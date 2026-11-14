@@ -343,8 +343,11 @@ def busiest_level(path):
         return 0, 0, 0
     level, levels, total = 0, [[0, 0]], 0
     for part in text.split(b'\nC: "')[1:]:
-        levels[-1][1] += 1              # the command, then Rogue's answer
-        total += 1
+        # A space that clears a --More-- is no move of ours: a hero held
+        # by a floating eye sends thousands until it starves
+        if part.split(b'"', 1)[0].strip(b' ;'):
+            levels[-1][1] += 1          # the command, then Rogue's answer
+            total += 1
         at = part.rfind(b'{ff}')
         m = LEVEL.search(part, at) if at >= 0 else None
         if m and int(m.group(1)) != level:
