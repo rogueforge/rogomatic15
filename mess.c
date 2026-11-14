@@ -223,6 +223,8 @@ register char *mess, *mend;
       else if (MATCH("no more *")) ;
       else if (MATCH("nothing appropriate")) ;
       else if (MATCH("no room")) ;
+      /* We took for a scroll what is none: look at the pack again */
+      else if (MATCH("nothing to read")) usesynch = 0;
       else unknown++;
       break;
 
