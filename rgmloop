@@ -115,6 +115,10 @@ def parse_args():
                         'are read but not changed')
     p.add_argument('--check', action='store_true',
                    help='play the memory-checked builds (see above)')
+    p.add_argument('--stats', choices=('all', 'session'), default='all',
+                   help='totals on the status line: of every game in the '
+                        'results file (all, the default), or of this run '
+                        'only (session); problems are always this run\'s')
     p.add_argument('--keep-max', type=int, default=25,
                    help='most games to keep of any one kind of problem '
                         '(default 25); later ones are only counted')
@@ -473,26 +477,15 @@ def trim_logs(rgmdir, limit=20 << 20):
                 pass
 
 
-class Tally:
-    FIELDS = ['time', 'seed', 'verdict', 'killer', 'level', 'score',
-              'seconds', 'kept']
+class Totals:
+    """Games, wins, scores and levels of some set of games."""
 
-    def __init__(self, path):
-        new = not os.path.exists(path)
-        self.file = open(path, 'a', newline='')
-        self.csv = csv.DictWriter(self.file, self.FIELDS)
-        if new:
-            self.csv.writeheader()
-        self.n = self.bad = self.total = self.best = 0
-        self.deep = self.wins = self.levels = self.leveled = 0
-        self.start = time.time()
+    def __init__(self):
+        self.n = self.wins = self.total = self.best = 0
+        self.deep = self.levels = self.leveled = 0
 
     def add(self, r):
-        self.csv.writerow(r)
-        self.file.flush()
         self.n += 1
-        if r['verdict'] not in ('died', 'winner', 'transfixed'):
-            self.bad += 1
         if r['verdict'] == 'winner':
             self.wins += 1
         if r['score'].lstrip('-').isdigit():
@@ -503,20 +496,62 @@ class Tally:
             self.levels += int(r['level'])
             self.leveled += 1
 
+
+class Tally:
+    FIELDS = ['time', 'seed', 'verdict', 'killer', 'level', 'score',
+              'seconds', 'kept']
+
+    def __init__(self, path, stats='all'):
+        new = not os.path.exists(path)
+        self.session = Totals()         # the games of this run
+        self.shown = self.session       # the totals on the status line
+        if stats == 'all':
+            self.shown = Totals()
+            if not new:
+                with open(path, newline='') as f:
+                    for r in csv.DictReader(f):
+                        if r.get('verdict') and r['verdict'] != 'stopped':
+                            self.shown.add(r)
+        self.file = open(path, 'a', newline='')
+        self.csv = csv.DictWriter(self.file, self.FIELDS)
+        if new:
+            self.csv.writeheader()
+        self.bad = 0
+        self.start = time.time()
+
+    @property
+    def n(self):
+        return self.session.n
+
+    @property
+    def wins(self):
+        return self.session.wins
+
+    def add(self, r):
+        self.csv.writerow(r)
+        self.file.flush()
+        if r['verdict'] not in ('died', 'winner', 'transfixed'):
+            self.bad += 1
+        self.session.add(r)
+        if self.shown is not self.session:
+            self.shown.add(r)
+
     def lines(self, r):
         """Two lines of under 80 columns: the game just ended, and the
-        totals since this loop started."""
-        mean = self.total / self.n if self.n else 0
-        level = self.levels / self.leveled if self.leveled else 0
+        totals, of every game or of this run; the problems are this
+        run's."""
+        t = self.shown
+        mean = t.total / t.n if t.n else 0
+        level = t.levels / t.leveled if t.leveled else 0
         minutes = max(time.time() - self.start, 1) / 60
         return ('game %d  seed %d: %s %s L%s %s gold  %ss  %.1f/min'
                 % (self.n, r['seed'], r['verdict'], r['killer'],
                    r['level'] or '?', r['score'] or '?', r['seconds'],
                    self.n / minutes),
-                'wins %d (%.1f%%)  mean %.0f L%.1f  best %d  deepest L%d  '
+                'wins %d/%d (%.2f%%)  mean %.0f L%.1f  best %d  deepest L%d  '
                 'problems %d'
-                % (self.wins, 100.0 * self.wins / self.n if self.n else 0,
-                   mean, level, self.best, self.deep, self.bad))
+                % (t.wins, t.n, 100.0 * t.wins / t.n if t.n else 0,
+                   mean, level, t.best, t.deep, self.bad))
 
 
 def setup(cfg):
@@ -592,7 +627,7 @@ def setup(cfg):
 def main():
     cfg = parse_args()
     setup(cfg)
-    tally = Tally(os.path.join(cfg.dir, 'results.csv'))
+    tally = Tally(os.path.join(cfg.dir, 'results.csv'), cfg.stats)
     out = sys.stdout.buffer
     watch = cfg.watch and sys.stdout.isatty()
     lines = ['', '']                # our two status lines, under the game
