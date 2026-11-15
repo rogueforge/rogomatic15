@@ -72,7 +72,7 @@ markcycles (print)
             highlight (st[i].where, SO) 
           }
        }
-       else
+       else if (sp < 999)		/* The stack has room */
        { sp++; mark[newsquare] = sp;
          highlight (newsquare, SO)
          st[sp].where=newsquare;
@@ -97,7 +97,7 @@ markcycles (print)
                }
 	     }
            }
-           else
+           else if (sp < 999)		/* The stack has room */
            { sp++; mark[newsquare]=sp;
              highlight (newsquare, SO)
              st[sp].where=newsquare;
