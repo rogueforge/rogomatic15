@@ -554,11 +554,12 @@ char *name;
      * end of Rogue's reply.  Then any --More-- that follows, such as
      * a monster attacking, is answered once and we stay in step.
      *
-     * Rogue 3.6 asks in the same way.  Left to getrogue, that
+     * Rogue 3.4 and 3.6 ask in the same way.  Left to getrogue, that
      * --More-- is answered a second time with a space, an escape and
-     * a ';': a turn spent resting.
+     * a ';': a turn spent resting, and in Rogue 3.4 an "Illegal
+     * command '^['" that puts us a reply out of step.
      */
-    if (version >= RV42A && !replaying)
+    if (!replaying)
     { waitfor ("--More--");
       sendnow (" %c;", nextid);		/* Identify it */
     }
