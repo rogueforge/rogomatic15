@@ -297,8 +297,11 @@ register char *mess, *mend;
       else if (MATCH("the * appears confused")) ;
       else if (MATCH("the rust vanishes instantly"))
       { if (gushed) { gushed = 0; nametrap (WATERAP, HERE); } }
-      else if (MATCH("the room is lit")) { setnewgoal (); infer (wand, "light"); }
-      else if (MATCH("the corridor glows*")) { infer (wand, "light"); }
+      /* In Rogue 3.4 and 3.6 a scroll of light says these as well */
+      else if (MATCH("the room is lit"))
+      { setnewgoal (); infer (*lastcmd == 'r' ? rscroll : wand, "light"); }
+      else if (MATCH("the corridor glows*"))
+      { infer (*lastcmd == 'r' ? rscroll : wand, "light"); }
       else if (MATCH("the * has confused you")) confused = 1;
       else if (MATCH("this scroll is an * scroll"))
       { infer(rscroll, res1);
