@@ -334,6 +334,8 @@ char *msgstart, *msgend;
   else if (stlmatch(mend-4,"wand"))  xtr(wand,0,5,0)
   else if (stlmatch(mend-4,"ring")) xtr(ring,0,5,0)
   else if (stlmatch(mess,"apricot")) xtr(food,0,0,KNOWN)
+  /* Rogue 3.4 has "A single apricot" */
+  else if (stlmatch(mess,"single apricot")) xtr(food,0,0,KNOWN)
   else if (stlmatch(mend-5,"sword")) xtr(hitter,0,0,0)
   else if (stlmatch(mend-4,"mace")) xtr(hitter,0,0,0)
   else if (stlmatch(mend-6,"dagger")) xtr(missile,0,0,0)
