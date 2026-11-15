@@ -240,8 +240,8 @@ doresetinv ()
 inventory (msgstart, msgend)
 char *msgstart, *msgend;
 { register char *p, *q, *mess = msgstart, *mend = msgend;
-  char objname[100], *realname();
-  int  n, ipos, xknow = 0, newitem = 0, inuse = 0, printed = 0;
+  char objname[100], *realname(), shown[64];
+  int  n, i, ipos, xknow = 0, newitem = 0, inuse = 0, printed = 0;
   int  plushit = UNKNOWN, plusdam = UNKNOWN, charges = UNKNOWN;
   stuff what; 
   char *xbeg, *xend;
@@ -290,8 +290,16 @@ char *msgstart, *msgend;
   while (mend[-1]=='.') mend--;		/* Remove trailing periods */
 
   /* Read any parenthesized strings at the end of the message */
+  *shown = '\0';
   while (mend[-1]==')')
-  { while (*--mend != '(') ;		/* on exit mend -> '(' */
+  { char *close = mend - 1;
+    while (*--mend != '(') ;		/* on exit mend -> '(' */
+    if (close - mend - 1 < sizeof (shown) &&
+        !stlmatch (mend, "(being worn)") && !stlmatch (mend, "(weapon in hand)") &&
+        !stlmatch (mend, "(on left hand)") && !stlmatch (mend, "(on right hand)"))
+    { strncpy (shown, mend + 1, close - mend - 1);	/* colour, stone or wood */
+      shown[close - mend - 1] = '\0';
+    }
     if (stlmatch(mend,"(being worn)") )
     { currentarmor = ipos; inuse = INUSE; }
     else if (stlmatch(mend,"(weapon in hand)") )
@@ -419,7 +427,8 @@ char *msgstart, *msgend;
 
   if (n > 1 && ipos < invcount && inven[ipos].type == what &&
       n == inven[ipos].count+1 &&
-      stlmatch(objname, inven[ipos].str) && 
+      (stlmatch(objname, inven[ipos].str) ||
+       (*shown && streq (shown, inven[ipos].str))) &&	/* "blue" */
       inven[ipos].phit == plushit &&
       inven[ipos].pdam == plusdam)
   {
@@ -444,6 +453,27 @@ char *msgstart, *msgend;
     inven[ipos].charges = charges;
     remember (ipos, inuse | xknow);
     if (!xknow) ++urocnt;
+  }
+
+  /*
+   * Rogue names a kind it knows, and shows its colour, stone or wood as
+   * well: "a ring of maintain armor(zircon)".  Every other zircon ring
+   * in the pack is one of maintain armor too, and so is the next one we
+   * pick up.  But we named only this one, and the others kept their
+   * stone until the next look at the whole pack, which can be hundreds
+   * of turns away.  (What we know already we leave alone: here a name
+   * that ends in 's' has lost it, "blindnes", and is the same name.)
+   */
+  if (xknow == KNOWN && *shown && !streq (shown, objname) &&
+      (what == potion || what == ring || what == wand))
+  { if (*realname (what, shown) == '\0')
+      infername (what, 0, shown, objname);
+    for (i = 0; i < invcount; i++)
+      if (i != ipos && inven[i].type == what && inven[i].str != NULL &&
+          streq (inven[i].str, shown))
+      { strcpy (inven[i].str, objname);
+        remember (i, KNOWN);
+      }
   }
 
   /* Forget enchanted status if item known.  DR UTexas 31 Jan 84 */
