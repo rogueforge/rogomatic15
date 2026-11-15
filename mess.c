@@ -87,6 +87,15 @@ register char *mess, *mend;
 
   if (MATCH("was wearing *")) ;
 
+  /*
+   * From Rogue 4.22 on, what we wield or put on is named with its letter,
+   * as a thing picked up is: "wielding a +1,+0 short bow (f)".  Taken for
+   * one, it went into our list a second time and every later letter was
+   * one out, until the look at the whole pack that wielding asks for.
+   * We know already what we wield or put on, from our own command.
+   */
+  else if (MATCH("wielding *") || MATCH("* hand) (*)")) echoit=0;
+
   /* Message indicates we picked up a new item */
   else if (mend[-1]==')' && mend[-3]=='(')
   { echoit = !inventory (mess, mend); identifying = justreadid = 0; }
