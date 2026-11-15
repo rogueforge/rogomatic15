@@ -365,7 +365,7 @@ register char *mess, *mend;
       if (MATCH("you hit*")) { echoit=0; didhit (); }
       else if (MATCH("you miss*")) { echoit=0; didmiss (); }
       else if (MATCH("you are starting to feel weak")) echoit=0;
-      else if (MATCH("you are weak from hunger")) {echoit=0; eat();}
+      else if (MATCH("you are weak from hunger")) {echoit=0; eatnow ();}
       else if (MATCH("you are being held")) beingheld=30;
       else if (MATCH("you can move again")) echoit=0;
       else if (MATCH("you are still stuck *")) nametrap (BEARTRP,HERE);
@@ -457,7 +457,7 @@ register char *mess, *mend;
         { infer (potion, "monster detection"); } }
       else if (MATCH("you are transfixed")) ;
       else if (MATCH("you are frozen")) washit ("ice monster");
-      else if (MATCH("you faint")) {echoit=0; if (version<RV36A) eat();}
+      else if (MATCH("you faint")) {echoit=0; if (version<RV36A) eatnow ();}
       else if (MATCH("you freak out")) echoit = 0;
       else if (MATCH("you fell into a trap!")) ;
       else if (MATCH("yum*")) echoit=0;
@@ -527,6 +527,21 @@ register char *dat, *pat, **res;
       dat = ++starend; 			     /* Rescan after copied char */
     }
   }
+}
+
+/*
+ * eatnow: Rogue says we are weak from hunger, so eat without waiting to
+ * be asked.  But if a command of ours is still on its way to Rogue, the
+ * pack will change twice before we hear of the first change: an identify
+ * scroll has us take the thing identified out of our list, and put it
+ * back at its letter when Rogue names it.  With the food gone by then,
+ * that letter is one too far along, two things change places in our
+ * list, and we read or quaff the wrong one.  So look at the pack again.
+ */
+
+eatnow ()
+{ if (pending ()) usesynch = 0;
+  eat ();
 }
 
 /*
