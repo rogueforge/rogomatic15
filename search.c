@@ -119,12 +119,14 @@ register int movetype;
 { register int dir, dr, dc, r, c;
   int timemode, searchit, count=1;
 
-  dir=mvdir[atrow][atcol]-FROM; dr=deltr[dir]; dc=deltc[dir];
+  dir=mvdir[atrow][atcol]-FROM;
 
   if (dir > 7 || dir < 0)
   { dwait (D_ERROR, "Followmap: direction invalid!");
     return (0);			      /* Something Broke */
   }
+
+  dr=deltr[dir]; dc=deltc[dir];	/* Only once we know it is a direction */
 
   r=atrow+dr; c=atcol+dc;		/* Save next square in registers */
 
