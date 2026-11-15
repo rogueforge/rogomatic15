@@ -229,6 +229,9 @@ register char *mess, *mend;
       else if (MATCH("nothing to read")) usesynch = 0;
       /* Nor is what we went to put on a ring */
       else if (MATCH("not a ring")) usesynch = 0;
+      /* Nor are we wearing what we went to take off */
+      else if (MATCH("no rings")) usesynch = 0;
+      else if (MATCH("not wearing *")) usesynch = 0;
       else unknown++;
       break;
 
@@ -284,6 +287,7 @@ register char *mess, *mend;
       else if (MATCH("the ice hits")) ;
       else if (MATCH("the ice misses")) ;
       else if (MATCH("the ice whizzes by you")) wasmissed ("ice monster");
+      else if (MATCH("the ice whizzes past *")) ;
       else if (MATCH("the * hits it")) {echoit=0; mshit ("it");}
       else if (MATCH("the * misses it")) {echoit=0; msmiss ("it");}
       else if (MATCH("the * hits the *")) {echoit=0; mshit (res2);}
@@ -318,7 +322,7 @@ register char *mess, *mend;
       else if (MATCH("the munchies are interfering*")) ;
       else if (MATCH("the monsters around you freeze")) holdmonsters ();
       else if (MATCH("the monster freezes")) holdmonsters ();
-      else if (MATCH("that's inedible")) usesynch = 0; 
+      else if (MATCH("that's inedible*")) usesynch = 0; 
       else if (MATCH("that's undrinkable")) usesynch = 0;
       /* Rogue 3.4 and 3.6, of a trap: the tombstone comes next */
       else if (MATCH("the * killed you")) ;
@@ -347,6 +351,8 @@ register char *mess, *mend;
       else if (MATCH("welcome to level *")) ;
       else if (MATCH("was wearing*")) ;
       else if (MATCH("what bulging muscles*")) ;
+      /* A ring on each hand already, and we went to put one on */
+      else if (MATCH("wearing two")) usesynch = 0;
       else if (MATCH("wearing *")) ;
       else unknown++;
       break;
@@ -368,6 +374,11 @@ register char *mess, *mend;
       { echoit=0; set (STUFF); maxobj=objcount; }
       else if (MATCH("you*cursed*")) {echoit=0; curseditem ();}
       else if (MATCH("you can't")) echoit=0;
+      /* What we went to wear, wield or zap is not what we took it for */
+      else if (MATCH("you can't wear that")) usesynch = 0;
+      else if (MATCH("you can't wield armor")) usesynch = 0;
+      else if (MATCH("you can't zap with that*")) usesynch = 0;
+      else if (MATCH("you are already wearing some")) usesynch = 0;
       else if (MATCH("you begin to feel greedy*")) infer (rscroll, "gold detection");
       else if (MATCH("you begin to feel better")) infer (potion, "healing");
       else if (MATCH("you begin to feel much better")) infer(potion, "extra healing");
