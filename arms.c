@@ -151,10 +151,15 @@ int i;
    * left.  In the hand it never misses (it is +100 to hit) and does
    * 1d8+3, and a blow with it costs no charge, as a zap does and as a
    * blow does from Rogue 5.2 on.  Count never missing as +8 to hit.
+   *
+   * In Rogue 3.6 a blow with it is free as well, but there it is only
+   * +3 to hit: better than a mace or a long sword, and not as good as
+   * a two handed sword.
    */
-  else if (version == RV42A && inven[i].type == wand &&
+  else if ((version == RV42A || version == RV36A) &&
+           inven[i].type == wand &&
            streq (inven[i].str, "striking") && inven[i].charges != 0)
-    return (45 + 12*8 + 10*3);
+    return (version == RV42A ? 45 + 12*8 + 10*3 : 100);
   /* Under special circumstances, arrows are valid weapons (Hee hee) */
   else if (cheat && inven[i].type == missile &&
            stlmatch (inven[i].str, "arrow"))
