@@ -109,6 +109,21 @@ register char *mess, *mend;
     if (wasidentifying) namedbyidentify (DIGIT (*mess));
   }
 
+  /* Rogue 5.4's mysterious trap does nothing but say one of these */
+  else if (MATCH("a mysterious trap")) nametrap (TRAP,NEAR);
+  else if (MATCH("you are suddenly in a parallel dimension") ||
+           MATCH("the light in here suddenly seems *") ||
+           MATCH("you feel a sting in the side of your neck") ||
+           MATCH("multi-colored lines swirl around you, then fade") ||
+           MATCH("a * light flashes in your eyes") ||
+           MATCH("a spike shoots past your ear!") ||
+           MATCH("* sparks dance across your armor") ||
+           MATCH("you suddenly feel very thirsty") ||
+           MATCH("you feel time speed up suddenly") ||
+           MATCH("time now seems to be going slower") ||
+           MATCH("you pack turns *!"))
+    nametrap (TRAP,HERE);
+
   /* A random message, switch of first char to save some time... */
   else switch (mess[0])
   { case 'a':
@@ -614,11 +629,15 @@ zapping ()
  * scroll has us take the thing identified out of our list, and put it
  * back at its letter when Rogue names it.  With the food gone by then,
  * that letter is one too far along, two things change places in our
- * list, and we read or quaff the wrong one.  So look at the pack again.
+ * list, and we read or quaff the wrong one.  The same comes of a thing
+ * picked up whose message follows in the same reply, "You are weak from
+ * hunger--More--" and then "A crossbow bolt. (n)": Rogue's letter was
+ * given before the food went, and ours after.  So look at the pack again,
+ * once the food is eaten; it happens once a meal.
  */
 
 eatnow ()
-{ if (pending ()) usesynch = 0;
+{ usesynch = 0;
   eat ();
 }
 

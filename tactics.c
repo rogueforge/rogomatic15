@@ -61,6 +61,16 @@ handlearmor ()
   if (obj == currentarmor)
   { newarmor = 0; return (0); }
 
+  /*
+   * Nor while the rust monster we took our armor off for is still in
+   * sight: we put it back on, battlestations took it off again, and so
+   * on until the game's turns ran out (seed 733846 of Rogue 3.6).
+   */
+  if (obj != NONE && currentarmor == NONE && willrust (obj) &&
+      wearing ("maintain armor") == NONE &&
+      (seeawakemonster ("rust monster") || seeawakemonster ("aquator")))
+  { return (0); }
+
   /* Debugging */
   dwait (D_PACK, "handlearmor: obj %d, currentarmor %d", obj, currentarmor);
 

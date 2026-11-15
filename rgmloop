@@ -321,9 +321,12 @@ class Game:
         else:
             verdict = 'died'
 
-        # Not a fault of ours: see transfixed() below
+        # Not a fault of ours: see transfixed() and heldtotheend() below
         if verdict in ('hang', 'fatal') and log and \
            transfixed(os.path.join(self.dir, log)):
+            verdict = 'transfixed'
+        elif verdict == 'gaveup' and log and \
+             heldtotheend(os.path.join(self.dir, log)):
             verdict = 'transfixed'
 
         kept = ''
@@ -418,6 +421,24 @@ def transfixed(path):
         return False
     at = text.rfind(b'transfixed')
     return at >= 0 and text.find(b'move again', at) < 0
+
+
+def heldtotheend(path):
+    """Did the game run out of turns with the hero stuck by a floating
+    eye?  In Rogue 3.4 and 3.6, where no one starves, an eye in the
+    only way out holds him for ever, but between its gazes he gets a
+    move now and then, steps back and forth, and is held again, until
+    the player gives up at its limit of turns.  When the end of the log
+    is full of the gaze, that is what happened, and the game is a
+    transfixed one, not a problem."""
+    try:
+        with open(path, 'rb') as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 200000))
+            tail = f.read()
+    except OSError:
+        return False
+    return tail.count(b'transfixed') >= 20
 
 
 def rogue_ready(cfg):

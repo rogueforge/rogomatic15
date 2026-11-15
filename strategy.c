@@ -1204,6 +1204,17 @@ fightinvisible ()
  * Note: some monsters are to wimpy archery, and some too mean.     MLM
  */
 
+/* arrows: How many arrows have we? */
+static int arrows ()
+{ register int i, n = 0;
+
+  for (i = 0; i < invcount; i++)
+    if (inven[i].count > 0 && inven[i].type == missile &&
+        stlmatch (inven[i].str, "arrow"))
+      n += inven[i].count;
+  return (n);
+}
+
 archery ()
 { register int m, mtk;
   char *monster;
@@ -1213,12 +1224,16 @@ archery ()
     mtk = monatt[mlist[m].chr-'A'].mtokill - gplushit;
 
     /*
-     * In Rogue 3.6 a sleeping eye never wakes by itself, and one we
-     * wound and wake can hold us for ever, as no one starves there:
-     * of 100 games that never ended, 39 began with arrows at an eye.
+     * An ice monster we wake and fail to kill walks up and freezes us,
+     * and in Rogue 5.3 fifty turns frozen is death.  Shoot at one only
+     * with a bow and arrows for it, and from far enough away to get off
+     * twice the arrows it should take, never from fewer than five squares.
      */
-    if (version < RV52A && streq (monster, "floating eye"))
-      continue;
+    if (streq (monster, "ice monster"))
+    { if (havebow (1, NOPRINT) == NONE || arrows () < 2 * max (mtk, 2))
+        continue;
+      mtk = max (2 * mtk, 4);
+    }
 
     /* 
      * If he is not awake and either

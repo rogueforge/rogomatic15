@@ -121,6 +121,8 @@ int   onat;                             /* 0 ==> Wait for waitstr
   int resent = 0;			/* Times we asked Rogue again */
   int quiet = 0;			/* Looks that found Rogue waiting */
   int pend = 0;				/* Message waits for the map */
+  int aftermore = 0;			/* We answered a --More-- */
+  int againlen = 0;			/* Length of a message read again */
 
   newdoors = doorlist;			/* no new doors found yet */
   atrow0 = atrow; atcol0 = atcol;	/* Save our current posistion */
@@ -231,9 +233,9 @@ int   onat;                             /* 0 ==> Wait for waitstr
         for (i = max (col - 7, 0); i < col && i < 80; screen[0][i++] = ' ');
         col++;		/* Else position is off for {do}/{bs} */
 
-        if (!terped)			/* Interpret the message */
+        if (!terped && !againlen)	/* Interpret the message */
         { terpmes (); terped = 1; }
-        newmsg = 0; pend = 0;
+        newmsg = 0; pend = 0; againlen = 0;
 
         /*
          * The --More-- is still on Rogue's screen, and what Rogue
@@ -249,6 +251,7 @@ int   onat;                             /* 0 ==> Wait for waitstr
          */
         if (onat == 2) { s = waitstr; illcmd = 0; }
 
+        aftermore = 1;
         m = "More--";
         continue;			/* Keep terped for next token */
         /* This code gets rid of the "Studded leather arm" bug */
@@ -290,6 +293,17 @@ int   onat;                             /* 0 ==> Wait for waitstr
         else if (row == 0 || row == 23)
           for (i = max (col, 0); i < 80; i++)
             screen[row][i] = ' ';
+
+        /*
+         * A --More-- means another message is coming.  When it is the
+         * same as the one before, "Some food. (a)" twice, Rogue sends
+         * none of its letters, only the cursor to its end and a clear
+         * of the --More--.  It is a message all the same: a second
+         * thing picked up, a second blow.
+         */
+        if (row == 0 && aftermore && !newmsg && col > 0 && !terped)
+        { terpmes (); terped = 1; againlen = col; }	/* Not twice, if a */
+        if (row == 0) aftermore = 0;			/* --More-- follows */
 
         if (row) { at (row, col); clrtoeol (); }
         else if (col == 0) screen00 = ' ';
@@ -391,7 +405,8 @@ int   onat;                             /* 0 ==> Wait for waitstr
         { terpmes (); terped = 1; newmsg = 0; pend = 0; }
 
         /* Only text that changes the message line makes a new message */
-        if (row == 0 && screen[0][col] != ch) newmsg = 1;
+        if (row == 0 && screen[0][col] != ch) { newmsg = 1; aftermore = 0; }
+        if (row == 0 && col < againlen) againlen = 0;	/* Another message */
         screen[row][col++] = ch;
         break;
     }
@@ -788,12 +803,27 @@ deadrogue ()
   printw ("\n\nOops...");
   refresh ();
 
-  sscanf (&screen[GOLDROW][TOMBCOL], "%18d", &Gold);
+  if (version == RV54A)		/* Rogue 5.4 centres them higher up */
+  { static char kbuf[81];
 
-  killer = &screen[KILLROW][TOMBCOL];
-  killend = killer+17;
-  while (*killer==' ') ++killer;
-  while (*killend==' ') *(killend--) = '\0';
+    for (mh = 0; mh < 80 && !isdigit (screen[7][mh]); mh++) ;
+    if (mh < 80) sscanf (&screen[7][mh], "%d", &Gold);
+
+    strncpy (kbuf, screen[9], 80);
+    killer = kbuf;
+    killend = killer+79;
+    while (*killer==' ' || *killer=='|') ++killer;
+    while (killend >= killer && (*killend==' ' || *killend=='|'))
+      *(killend--) = '\0';
+  }
+  else
+  { sscanf (&screen[GOLDROW][TOMBCOL], "%18d", &Gold);
+
+    killer = &screen[KILLROW][TOMBCOL];
+    killend = killer+17;
+    while (*killer==' ') ++killer;
+    while (*killend==' ') *(killend--) = '\0';
+  }
 
   /* Record the death blow if killed by a monster */
   if ((mh = findmonster (killer)) != NONE)
