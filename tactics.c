@@ -616,7 +616,7 @@ waitaround ()
 
   if (gotowardsgoal ()) return (1);
 
-  gc = ++gc % 4;
+  gc = (gc + 1) % 4;
 
   for (i = cb[gc].vertstart; i != cb[gc].vertend; i += cb[gc].vertdelt)
     for (j = cb[gc].horstart; j != cb[gc].horend; j += cb[gc].hordelt)
