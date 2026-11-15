@@ -315,7 +315,8 @@ register char *mess, *mend;
       else if (MATCH("the * bounces"))
       { if (zapping () && version >= RV42A)
         { if (streq (res1, "bolt")) infer (wand, "lightning");
-          else if (streq (res1, "flame")) infer (wand, "fire");
+          else if (streq (res1, "flame") && !seemonster ("dragon"))
+            infer (wand, "fire");
           else if (streq (res1, "ice")) infer (wand, "cold");
         }
       }
@@ -325,7 +326,9 @@ register char *mess, *mend;
        * the next inventory, but we went on calling it by its wood.)
        */
       else if (MATCH("the bolt *")) { if (zapping ()) infer (wand, "lightning"); }
-      else if (MATCH("the flame *")) { if (zapping ()) infer (wand, "fire"); }
+      /* A dragon's breath is "the flame" too: it names no wand of ours */
+      else if (MATCH("the flame *"))
+      { if (zapping () && !seemonster ("dragon")) infer (wand, "fire"); }
       else if (MATCH("the ice hits")) { if (zapping ()) infer (wand, "cold"); }
       else if (MATCH("the ice misses")) { if (zapping ()) infer (wand, "cold"); }
       else if (MATCH("the ice hits the *"))
