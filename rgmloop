@@ -484,7 +484,8 @@ class Tally:
         if new:
             self.csv.writeheader()
         self.n = self.bad = self.total = self.best = 0
-        self.deep = 0
+        self.deep = self.wins = self.levels = self.leveled = 0
+        self.start = time.time()
 
     def add(self, r):
         self.csv.writerow(r)
@@ -492,18 +493,30 @@ class Tally:
         self.n += 1
         if r['verdict'] not in ('died', 'winner', 'transfixed'):
             self.bad += 1
+        if r['verdict'] == 'winner':
+            self.wins += 1
         if r['score'].lstrip('-').isdigit():
             self.total += int(r['score'])
             self.best = max(self.best, int(r['score']))
         if r['level'].isdigit():
             self.deep = max(self.deep, int(r['level']))
+            self.levels += int(r['level'])
+            self.leveled += 1
 
-    def line(self, r):
+    def lines(self, r):
+        """Two lines of under 80 columns: the game just ended, and the
+        totals since this loop started."""
         mean = self.total / self.n if self.n else 0
-        return ('game %d  seed %d: %s %s L%s %s gold | mean %.0f  best %d  '
-                'deepest L%d  problems %d'
-                % (self.n, r['seed'], r['verdict'], r['killer'], r['level'] or '?',
-                   r['score'] or '?', mean, self.best, self.deep, self.bad))
+        level = self.levels / self.leveled if self.leveled else 0
+        minutes = max(time.time() - self.start, 1) / 60
+        return ('game %d  seed %d: %s %s L%s %s gold  %ss  %.1f/min'
+                % (self.n, r['seed'], r['verdict'], r['killer'],
+                   r['level'] or '?', r['score'] or '?', r['seconds'],
+                   self.n / minutes),
+                'wins %d (%.1f%%)  mean %.0f L%.1f  best %d  deepest L%d  '
+                'problems %d'
+                % (self.wins, 100.0 * self.wins / self.n if self.n else 0,
+                   mean, level, self.best, self.deep, self.bad))
 
 
 def setup(cfg):
@@ -582,24 +595,49 @@ def main():
     tally = Tally(os.path.join(cfg.dir, 'results.csv'))
     out = sys.stdout.buffer
     watch = cfg.watch and sys.stdout.isatty()
-    rows = shutil.get_terminal_size().lines if watch else 0
-    status_row = GAME_ROWS + 2 if rows >= GAME_ROWS + 2 else 0
+    lines = ['', '']                # our two status lines, under the game
+    repaint = False                 # they have to be written again
 
-    line = b''                      # our status line, under the game
-    repaint = False                 # it has to be written again
+    def place():
+        """The first row of our lines and how many fit under the game, in
+        the terminal as it is now: a blank row and two lines, the two
+        lines alone, or the two run together into one."""
+        rows = shutil.get_terminal_size().lines
+        if rows >= GAME_ROWS + 3:
+            return GAME_ROWS + 2, 2
+        if rows >= GAME_ROWS + 1:
+            return GAME_ROWS + 1, min(2, rows - GAME_ROWS)
+        return 0, 0
+
+    status_row, nrows = place() if watch else (0, 0)
 
     def paint():
-        nonlocal repaint
-        out.write(b'\0337\033[%d;1H\033[K%s\0338' % (status_row, line))
-        out.flush()
+        nonlocal repaint, status_row, nrows
         repaint = False
+        status_row, nrows = place()
+        if not status_row:
+            return
+        cols = shutil.get_terminal_size().columns
+        texts = lines if nrows == 2 else [' | '.join(lines)]
+        out.write(b'\0337')
+        for row in range(GAME_ROWS + 1, status_row):
+            out.write(b'\033[%d;1H\033[K' % row)
+        for i, text in enumerate(texts):
+            out.write(b'\033[%d;1H\033[K%s'
+                      % (status_row + i, text[:cols].encode()))
+        out.write(b'\0338')
+        out.flush()
 
-    def status(text):
-        nonlocal line, repaint
+    def status(text, totals=None):
+        """Show a line, and below it the totals (the last ones if none)."""
+        nonlocal repaint
         if not watch:
-            print(text, flush=True)
-        elif status_row:
-            line, repaint = text[:120].encode(), True
+            print(text + (' | ' + totals if totals else ''), flush=True)
+        else:
+            lines[0] = text
+            if totals is not None:
+                lines[1] = totals
+            repaint = True
             if not midway:
                 paint()
 
@@ -647,8 +685,7 @@ def main():
                 shown = games[min(games)]
                 out.write(b'\033[H\033[J')
                 midway = False
-                if status_row:
-                    paint()
+                paint()
 
             ready, _, _ = select.select([g.fd for g in games.values()], [], [], 1.0)
             now = time.time()
@@ -666,7 +703,7 @@ def main():
                         # it back, but never into the middle of a
                         # sequence of the game's own
                         midway = bool(PARTIAL.search(data))
-                        if status_row and ERASE.search(data):
+                        if ERASE.search(data):
                             repaint = True
                         if repaint and not midway:
                             paint()
@@ -680,7 +717,7 @@ def main():
                     del games[slot]
                     if r['verdict'] != 'stopped':
                         tally.add(r)
-                        status(tally.line(r))
+                        status(*tally.lines(r))
                         # A Rogue or a player that does not start is no
                         # game: stop before the seeds are all spent on it
                         at_once = at_once + 1 if r['verdict'] not in (
@@ -696,11 +733,12 @@ def main():
             g.kill('stopped')
             g.finish()
         if watch:
-            out.write(b'\033[%d;1H\033[m\n' % (status_row or GAME_ROWS + 1))
+            out.write(b'\033[%d;1H\033[m\n'
+                      % (status_row + nrows - 1 if status_row else GAME_ROWS + 1))
             out.flush()
 
-    print('%d games, %d kept for study in %s'
-          % (tally.n, tally.bad, os.path.join(cfg.dir, 'keep')))
+    print('%d games, %d won, %d kept for study in %s'
+          % (tally.n, tally.wins, tally.bad, os.path.join(cfg.dir, 'keep')))
 
 
 if __name__ == '__main__':
