@@ -68,7 +68,7 @@ command (int tmode, char *f, ...)
    * its ';' are then a turn in which nothing happens, and resting
    * until something changes never ends.  Rest twice.
    */
-  if (hasted && version < RV52A && (streq (cmd, "s") || streq (cmd, "1s")))
+  if (hasted && version < RV42A && (streq (cmd, "s") || streq (cmd, "1s")))
     strcpy (cmd, "2s");
 
   /*
@@ -76,7 +76,7 @@ command (int tmode, char *f, ...)
    * one again and again, waiting for a monster to make its move, it
    * never will: every tenth time rest a turn first.
    */
-  if (hasted && version < RV52A && streq (hastecom, cmd))
+  if (hasted && version < RV42A && streq (hastecom, cmd))
   { if (++hastecount % 10 == 0) send ("2s"); }
   else
   { strncpy (hastecom, cmd, 31); hastecom[31] = '\0'; hastecount = 1; }
@@ -224,7 +224,7 @@ char *cmd;
 
 		/* Update number of charges */
 		if (inven[lastwand].charges > 0) 
-		{ if (version >= RV52A &&
+		{ if (version >= RV42A &&
 		      stlmatch (inven[lastwand].str, "striking"))
 		  inven[lastwand].charges -= 2;
 		else

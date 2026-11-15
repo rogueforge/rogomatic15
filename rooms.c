@@ -539,7 +539,7 @@ register int row, col;
 
       /* If older Rogue, or our last position or a moving missile or */
       /* in the same room, then a floor '.' means no stuff there     */
-      if ((version < RV52A ||
+      if ((version < RV42A ||
            oldch == '@' ||
            oldch == ')' && functionchar (lastcmd) == 't' ||
            (on (ROOM) && whichroom (row, col) == whichroom (atrow, atcol))) &&
@@ -656,7 +656,7 @@ register int row, col;
                     streq (monster, "ice monster") ||
                     streq (monster, "leprechaun") ||
                     streq (monster, "nymph") ||
-                    (version < RV52A && (ch == 'T' || ch == 'P'))))
+                    (version < RV42A && (ch == 'T' || ch == 'P'))))
           { addmonster (ch, row, col, ASLEEP);
             setrc (SLEEPER, row, col);
           }

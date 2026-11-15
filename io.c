@@ -481,7 +481,7 @@ terpbot ()
   if (screen[23][78] == ' ') screen[23][78] = 'X';
 
   /* Read the bottom line, there are three versions of the status line */
-  if (version < RV52A)		/* Rogue 3.6, Rogue 4.7? */
+  if (version < RV52A)		/* Rogue 3.4, 3.6 and 4.22 */
   { sscanf (screen[23],
             " Level: %d Gold: %d Hp: %d(%d) Str: %29s Ac: %d Exp: %d/%d %29s",
             &Level, &Gold, &Hp, &Hpmax, sstr, &Ac, &Explev, &Exp, Ms);
@@ -1047,7 +1047,8 @@ pauserogue ()
 /*
  * getrogver: Read the output of the Rogue version command
  *            and set version. RV34A = 341 (3.4, no wands),
- *            RV36A = 361 (3.6) and RV52A = 521 (5.2). A Rogue
+ *            RV36A = 361 (3.6), RV42A = 422 (4.22) and RV52A =
+ *            521 (5.2). A Rogue
  *            that calls itself 3.6 and has no wands is taken
  *            for 3.4 when we send a "//" command to identify
  *            wands.
@@ -1100,6 +1101,7 @@ getrogver ()
 
   if (stlmatch (versionstr, "3.4"))		version = RV34A;
   else if (stlmatch (versionstr, "3.6"))	version = RV36A;
+  else if (stlmatch (versionstr, "4.2"))	version = RV42A;
   else if (stlmatch (versionstr, "5.2"))	version = RV52A;
   else if (stlmatch (versionstr, "5.3"))	version = RV53A;
   else if (stlmatch (versionstr, "5.4"))	version = RV54A;

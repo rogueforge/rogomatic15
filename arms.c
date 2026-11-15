@@ -170,9 +170,9 @@ int i;
   if (stlmatch (inven[i].str, "mace"))
     class =  50;
   else if (stlmatch (inven[i].str, "two handed sword"))
-    class = (version < RV52A) ? 105 : 100;
+    class = (version < RV42A) ? 105 : 100;
   else if (stlmatch (inven[i].str, "long sword"))
-    class =  (version < RV52A) ? 55 : 75;
+    class =  (version < RV42A) ? 55 : 75;
   else if (stlmatch (inven[i].str, "arrow"))
     class =  10;
   else

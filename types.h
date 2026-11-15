@@ -143,6 +143,7 @@ extern char	*_unctrl[];
 /* Version numbers */
 # define RV34A		(341)	/* OLDROG: Rogue 3.4, no wands */
 # define RV36A		(361)	/* CURROG: Rogue 3.6 */
+# define RV42A		(422)	/* Rogue 4.22: 5.2 but for its status line */
 # define RV52A		(521)	/* NEWROG: Rogue 5.2 */
 # define RV52B		(522)	/* Rogue 5.2 with maze rooms */
 # define RV53A		(531)	/* Rogue 5.3 new monsters */

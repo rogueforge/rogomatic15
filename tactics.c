@@ -43,7 +43,7 @@ handlearmor ()
 
   if (obj == NONE) return (0);
 
-  if (Level > (version < RV52A ? 8 : 7) && Level < 19 && 
+  if (Level > (version < RV42A ? 8 : 7) && Level < 19 && 
       wearing ("maintain armor") == NONE &&
       willrust (obj) &&
       itemis (obj, KNOWN))
@@ -106,7 +106,7 @@ handleweapon ()
  * If we are at or below the exp. level, then experiment with unknown potions.
  */
 
-# define MAXSTR (version < RV52A ? 1900 : 3100)
+# define MAXSTR (version < RV42A ? 1900 : 3100)
 
 quaffpotion ()
 { int obj = NONE, obj2 = NONE;

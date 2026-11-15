@@ -160,7 +160,7 @@ int obj, dir;
   }
 
   command (T_HANDLING, "%c%c%c",
-           (version < RV52A) ? 'p' : 'z',	/* R5.2 MLM */
+           (version < RV42A) ? 'p' : 'z',	/* R5.2 MLM */
            keydir[dir], LETTER (obj));
   return (1);
 }

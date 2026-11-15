@@ -257,7 +257,7 @@ int   fightmonster ()
          * and can keep us that way until we starve.  Kill it first.
          * So with the ice monster of Rogue 5.3 (isfreezer).
          */
-        else if (isfreezer (monster))
+        else if (version >= RV42A && streq (monster, "floating eye"))
         { howmean = EYEFIRST;
         }
 	/* If he is adjacent and the worst monster yet, save him */
