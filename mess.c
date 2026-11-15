@@ -111,6 +111,9 @@ register char *mess, *mend;
 
   /* Rogue 5.4's mysterious trap does nothing but say one of these */
   else if (MATCH("a mysterious trap")) nametrap (TRAP,NEAR);
+
+  /* Rogue 5.4, a blind hero searching, said tersely */
+  else if (MATCH("a secret door") || MATCH("a secret passage")) ;
   else if (MATCH("you are suddenly in a parallel dimension") ||
            MATCH("the light in here suddenly seems *") ||
            MATCH("you feel a sting in the side of your neck") ||
@@ -310,6 +313,8 @@ register char *mess, *mend;
 
     case 't':
       if (MATCH("throw what*")) echoit=0;
+      /* Rogue 5.4: a scare monster scroll dropped while a flytrap holds us */
+      else if (MATCH("the * suddenly lets you go")) beingheld = 0;
       /* A bolt we zapped bounces off a wall: it names the wand too, */
       /* from Rogue 4.22 on (Rogue 3.6 says "The bolt bounces" of all) */
       else if (MATCH("the * bounces"))
@@ -417,6 +422,8 @@ register char *mess, *mend;
     case 'y':
       if (MATCH("you hit*")) { echoit=0; didhit (); }
       else if (MATCH("you miss*")) { echoit=0; didmiss (); }
+      /* Rogue 5.4, a blind hero searching: a secret door, passage or trap */
+      else if (MATCH("you found *")) ;
       else if (MATCH("you are starting to feel weak")) echoit=0;
       else if (MATCH("you are weak from hunger")) {echoit=0; eatnow ();}
       else if (MATCH("you are being held")) beingheld=30;
@@ -535,6 +542,10 @@ register char *mess, *mend;
       else if (MATCH("(mctesq was here)")) echoit=0;
       /* Rogue 3.4, asked to inventory an item we do not have */
       else if (MATCH("'*' not in pack")) echoit=0;
+      /* Rogue 5.4 says "'x' is not a valid item" for "that's not a valid item" */
+      else if (MATCH("'*' is not a valid item"))
+      { echoit = justreadid < 1; if (justreadid-- == 0) sendnow (" *");
+        if (justreadid < -50) dwait (D_FATAL, "Caught in invalid item loop"); }
       else if (MATCH("'*'*: *")) { echoit=0; mapcharacter (*res1, res3); }
       else if (*mess == '+' || *mess == '-' || ISDIGIT (*mess)) ;
       else unknown++;      

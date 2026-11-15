@@ -11,6 +11,7 @@
 # include <signal.h>
 # include <sys/ioctl.h>
 # include <sys/select.h>
+# include <sys/wait.h>
 
 # include "install.h"
 
@@ -918,8 +919,21 @@ int terminationtype;            /* SAVED, FINSISHED, or DIED */
     }
   }
 
-  /* Wait for Rogue to die */
-  wait ((int *) NULL);
+  /*
+   * Wait for Rogue to die.  Rogue 5.4 throws away what was typed ahead
+   * before it asks "[Hit any key to quit, 'r' to replay]", and our key
+   * can come too soon, while it writes the scores: Rogue then waits for
+   * a key and we for Rogue.  So say it again each second until it goes.
+   */
+  if (version == RV54A && terminationtype != SAVED && rogpid > 0)
+  { int i;
+    for (i = 1; i <= 600 && waitpid (rogpid, (int *) NULL, WNOHANG) == 0; i++)
+    { usleep (100000);
+      if (i % 10 == 0) sendnow ("\n");
+    }
+  }
+  else
+    wait ((int *) NULL);
   rogpid = 0;				/* Its number may now be another's */
 }
 
