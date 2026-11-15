@@ -290,7 +290,14 @@ register char *mess, *mend;
 
     case 't':
       if (MATCH("throw what*")) echoit=0;
-      else if (MATCH("the * bounces")) ;
+      /* A bolt we zapped bounces off a wall: it names the wand too */
+      else if (MATCH("the * bounces"))
+      { if (zapping ())
+        { if (streq (res1, "bolt")) infer (wand, "lightning");
+          else if (streq (res1, "flame")) infer (wand, "fire");
+          else if (streq (res1, "ice")) infer (wand, "cold");
+        }
+      }
       /*
        * The bolt of a wand of lightning, fire or cold, when we have just
        * zapped one.  (Rogue knows the wand from then on, and names it in
