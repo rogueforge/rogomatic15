@@ -290,9 +290,10 @@ register char *mess, *mend;
 
     case 't':
       if (MATCH("throw what*")) echoit=0;
-      /* A bolt we zapped bounces off a wall: it names the wand too */
+      /* A bolt we zapped bounces off a wall: it names the wand too, */
+      /* from Rogue 4.22 on (Rogue 3.6 says "The bolt bounces" of all) */
       else if (MATCH("the * bounces"))
-      { if (zapping ())
+      { if (zapping () && version >= RV42A)
         { if (streq (res1, "bolt")) infer (wand, "lightning");
           else if (streq (res1, "flame")) infer (wand, "fire");
           else if (streq (res1, "ice")) infer (wand, "cold");
@@ -599,7 +600,15 @@ char *name;
   infer (rscroll, name);		/* Record what kind of scroll this is */
 
   if (version < RV53A)		/* Rogue 3.6, Rogue 5.2 */
-  { deleteinv (OBJECT (afterid));	/* Assume object gone */
+  { /*
+     * Assume object gone, the whole of it: Rogue's answer to the 'I'
+     * below puts it back, all of a stack, "2 scrolls of remove curse".
+     * Of a stack we took away one, the answer went in beside it, and
+     * from there every letter was one out.
+     */
+    if (afterid >= LETTER (0) && afterid < LETTER (invcount))
+      inven[OBJECT (afterid)].count = 1;
+    deleteinv (OBJECT (afterid));
     /*
      * The ';' sent with the space that cleared the last --More-- has
      * been taken as an item letter, and Rogue complains and waits at
