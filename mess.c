@@ -380,8 +380,10 @@ register char *mess, *mend;
       /* What we went to wear, wield or zap is not what we took it for */
       else if (MATCH("you can't wear that")) usesynch = 0;
       else if (MATCH("you can't wield armor")) usesynch = 0;
+      else if (MATCH("you can't throw it*")) usesynch = 0;
       else if (MATCH("you can't zap with that*")) usesynch = 0;
       else if (MATCH("you are already wearing some")) usesynch = 0;
+      else if (MATCH("you aren't wearing any*")) usesynch = 0;
       else if (MATCH("you begin to feel greedy*")) infer (rscroll, "gold detection");
       else if (MATCH("you begin to feel better")) infer (potion, "healing");
       else if (MATCH("you begin to feel much better")) infer(potion, "extra healing");
