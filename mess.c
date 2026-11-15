@@ -407,11 +407,13 @@ register char *mess, *mend;
       else if (MATCH("you feel yourself slowing down")) 
       { hasted = 0; doublehasted = 0; }
       /*
-       * A second potion of haste ends the haste.  Rogue 3.6 goes on to
-       * say "you feel yourself moving much faster" all the same.
+       * A second potion of haste ends the haste.  Rogue 3.6 and 4.22 go
+       * on to say "you feel yourself moving much faster" all the same.
        */
       else if (MATCH("you faint from exhaustion"))
-      { if (cheat && version == RV36A) doublehasted = 1; else hasted = 0; }
+      { if (cheat && version == RV36A) doublehasted = 1;
+        else { hasted = 0; fainted = (version == RV36A || version == RV42A); }
+      }
       else if (MATCH("you feel less confused now")) confused = 0;
       else if (MATCH("you feel less trip*")) confused = 0;
       else if (MATCH("your * vanishes as it hits the ground"))
