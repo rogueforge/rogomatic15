@@ -222,9 +222,13 @@ char *cmd;
 		strcpy (lastname, inven[lastwand].str);
 		useobj (wand, inven[lastwand].str);
 
-		/* Update number of charges */
+		/*
+		 * Update number of charges.  From Rogue 5.2 on the blow
+		 * that a staff of striking deals takes a charge of its
+		 * own; in Rogue 4.22 a zap costs one like any other.
+		 */
 		if (inven[lastwand].charges > 0) 
-		{ if (version >= RV42A &&
+		{ if (version >= RV52A &&
 		      stlmatch (inven[lastwand].str, "striking"))
 		  inven[lastwand].charges -= 2;
 		else

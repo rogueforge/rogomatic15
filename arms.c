@@ -147,14 +147,14 @@ int i;
   if (inven[i].type == hitter)
     ;
   /*
-   * In Rogue 3.6 a blow with a staff of striking that has a charge left
-   * costs no charge, as a zap does.  It is +3 to hit and does 1d8+3:
-   * better than a mace or a long sword, and not as good as a two handed
-   * sword.
+   * In Rogue 4.22 so is a wand or staff of striking that has a charge
+   * left.  In the hand it never misses (it is +100 to hit) and does
+   * 1d8+3, and a blow with it costs no charge, as a zap does and as a
+   * blow does from Rogue 5.2 on.  Count never missing as +8 to hit.
    */
-  else if (version == RV36A && inven[i].type == wand &&
+  else if (version == RV42A && inven[i].type == wand &&
            streq (inven[i].str, "striking") && inven[i].charges != 0)
-    return (100);
+    return (45 + 12*8 + 10*3);
   /* Under special circumstances, arrows are valid weapons (Hee hee) */
   else if (cheat && inven[i].type == missile &&
            stlmatch (inven[i].str, "arrow"))
