@@ -304,7 +304,7 @@ register char *mess, *mend;
       else if (MATCH("this potion tastes * dull")) infer (potion, "thirst quenching");
       else if (MATCH("this potion tastes pretty")) infer (potion, "thirst quenching");
       else if (MATCH("this potion tastes like apricot juice"))
-      { infer (potion, "see invisible"); if (version == RV34A) sendnow ("%c", ESC); }
+      { infer (potion, "see invisible"); }
       else if (MATCH("this scroll seems to be blank")) infer (rscroll, "blank paper");
       else if (MATCH("the * bounces")) ;
       else if (MATCH("the * vanishes as it hits the ground"))
@@ -388,9 +388,7 @@ register char *mess, *mend;
        * say "you feel yourself moving much faster" all the same.
        */
       else if (MATCH("you faint from exhaustion"))
-      { if (cheat && version == RV36A) doublehasted = 1;
-        else { hasted = 0; fainted = (version == RV36A); }
-      }
+      { if (cheat && version == RV36A) doublehasted = 1; else hasted = 0; }
       else if (MATCH("you feel less confused now")) confused = 0;
       else if (MATCH("you feel less trip*")) confused = 0;
       else if (MATCH("your * vanishes as it hits the ground"))
