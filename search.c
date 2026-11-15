@@ -41,27 +41,20 @@ int movetype, (*evalinit)(), (*evaluate)(), reevaluate;
 /*
  * sleepingeye: a floating eye does nothing until it is struck, and to
  * walk into it is to strike it.  After that its gaze can hold us where
- * we stand, and in Rogue 3.6, where no one starves, for good.
+ * we stand, and in Rogue 3.4 and 3.6, where no one starves, for good.
  * The evaluation functions give a monster's square a cost, and none at
  * all if the square is known to be safe, so paths ran through eyes.
- * In Rogue 3.6 the square of an eye that sleeps is no part of a
+ * In those two Rogues the square of an eye that sleeps is no part of a
  * path, unless we have twice failed to find another way on this level.
- * In Rogue 5.2 few eyes are woken that way, and the rule made no
- * difference to be seen.
- *
- * Rogue 5.3 has no floating eye, but its ice monster (isfreezer) sleeps
- * as soundly and holds us the same way, until we die of hypothermia.
- * In a dark room we see it only when we stand beside it, with a path
- * through its square already chosen.  Keep a sleeping one out of our
- * paths there too.
+ * In Rogue 4.22 and 5.2 few eyes are woken that way, and the rule made
+ * no difference to be seen.
  */
 
 static int sleepingeye (r, c)
 int r, c;
 { register int m;
 
-  if ((version >= RV52A && version < RV53A) ||
-      !onrc (MONSTER, r, c) || attempt > 1) return (0);
+  if (version >= RV42A || !onrc (MONSTER, r, c) || attempt > 1) return (0);
 
   for (m = 0; m < mlistlen; m++)
     if (mlist[m].mrow == r && mlist[m].mcol == c)
