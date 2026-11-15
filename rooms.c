@@ -212,11 +212,12 @@ int notr, notc;
       if ((seerc ('%', r, c) || onrc (STAIRS, r, c)) &&
 	  r != notr && c != notc)
       {
-	/* Handle mimic disguised as stairs on a door. */
-	if (doorat(row, col))
+	/* Handle mimic disguised as stairs on a door.  (This looked at the */
+	/* square under the cursor, row,col, often on the top line.)       */
+	if (doorat(r, c))
 	{
-	  setrc (DOOR, row, col);
-	  unsetrc (HALL | ROOM, row, col);
+	  setrc (DOOR, r, c);
+	  unsetrc (HALL | ROOM, r, c);
 	  continue;
 	}
 	setrc (STAIRS, r, c); stairrow = r; staircol = c;

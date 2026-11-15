@@ -291,12 +291,18 @@ register char *mess, *mend;
     case 't':
       if (MATCH("throw what*")) echoit=0;
       else if (MATCH("the * bounces")) ;
-      else if (MATCH("the bolt *")) ;
-      else if (MATCH("the flame *")) ;
-      else if (MATCH("the ice hits")) ;
-      else if (MATCH("the ice misses")) ;
-      else if (MATCH("the ice whizzes by you")) wasmissed ("ice monster");
-      else if (MATCH("the ice whizzes past *")) ;
+      /*
+       * The bolt of a wand of lightning, fire or cold, when we have just
+       * zapped one.  (Rogue knows the wand from then on, and names it in
+       * the next inventory, but we went on calling it by its wood.)
+       */
+      else if (MATCH("the bolt *")) { if (zapping ()) infer (wand, "lightning"); }
+      else if (MATCH("the flame *")) { if (zapping ()) infer (wand, "fire"); }
+      else if (MATCH("the ice hits")) { if (zapping ()) infer (wand, "cold"); }
+      else if (MATCH("the ice misses")) { if (zapping ()) infer (wand, "cold"); }
+      else if (MATCH("the ice whizzes by you"))
+      { if (zapping ()) infer (wand, "cold"); else wasmissed ("ice monster"); }
+      else if (MATCH("the ice whizzes past *")) { if (zapping ()) infer (wand, "cold"); }
       else if (MATCH("the * hits it")) {echoit=0; mshit ("it");}
       else if (MATCH("the * misses it")) {echoit=0; msmiss ("it");}
       else if (MATCH("the * hits the *")) {echoit=0; mshit (res2);}
@@ -381,7 +387,8 @@ register char *mess, *mend;
       else if (MATCH("you are being held")) beingheld=30;
       else if (MATCH("you can move again")) echoit=0;
       else if (MATCH("you are still stuck *")) nametrap (BEARTRP,HERE);
-      else if (MATCH("you can't move")) echoit=0;
+      /* Rogue 3.4 to 5.2 say only this of a potion of paralysis */
+      else if (MATCH("you can't move")) { echoit=0; infer (potion, "paralysis"); }
       else if (MATCH("you can't carry anything else"))
       { echoit=0; set (STUFF); maxobj=objcount; }
       else if (MATCH("you*cursed*")) {echoit=0; curseditem ();}
@@ -478,7 +485,8 @@ register char *mess, *mend;
       else if (MATCH("you fell into a trap!")) ;
       else if (MATCH("yum*")) echoit=0;
       else if (MATCH("yuk*")) echoit=0;
-      else if (MATCH("you sense the presence of magic*")) echoit=0;
+      else if (MATCH("you sense the presence of magic*"))
+      { echoit=0; infer (potion, "magic detection"); }
       else unknown++;
       break;
 
@@ -543,6 +551,14 @@ register char *dat, *pat, **res;
       dat = ++starend; 			     /* Rescan after copied char */
     }
   }
+}
+
+/*
+ * zapping: true if the last command we sent zapped a wand.
+ */
+
+zapping ()
+{ return (*lastcmd == (version < RV42A ? 'p' : 'z'));
 }
 
 /*
