@@ -356,6 +356,16 @@ char *msgstart, *msgend;
   for (p = objname, q = xbeg; q < xend;  p++, q++) *p = *q;
   *p = '\0';
 
+  /* Rogue 3.4 has names of its own for three of the scrolls */
+  if (version == RV34A && what == rscroll)
+  { if (streq (objname, "gain armor"))
+      strcpy (objname, "enchant armor");
+    else if (streq (objname, "enchant a weapon"))
+      strcpy (objname, "enchant weapon");
+    else if (streq (objname, "create a monster"))
+      strcpy (objname, "create monster");
+  }
+
   dwait (D_PACK, "inv: %s '%s', hit %d, dam %d, chg %d, knw %d",
          stuffmess[(int) what], objname, plushit, plusdam, charges, xknow);
 
