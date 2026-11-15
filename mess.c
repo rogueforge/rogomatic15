@@ -26,6 +26,8 @@ static mhit=0, mmiss=0, mtarget= NONE;
 /* Other local data */
 identifying = 0;		/* Next message is from identify scroll */
 static int fainted = 0;		/* A potion of haste has ended our haste */
+static char idname[100];	/* What the thing identified went by */
+static stuff idtype = none;	/* and what kind of thing it was */
 static int justreadid = 0;	/* True if just read identify scroll */
 static int gushed = 0;		/* True ==> water on the head msg recently */
 static int echoit;		/* True ==> echo this message to the user */
@@ -102,7 +104,10 @@ register char *mess, *mend;
 
   /* Message describes an old item already in our pack */
   else if (mess[1]==')')
-  { echoit = identifying; identifying = justreadid = 0; inventory(mess,mend); }
+  { int wasidentifying = identifying;
+    echoit = identifying; identifying = justreadid = 0; inventory(mess,mend);
+    if (wasidentifying) namedbyidentify (DIGIT (*mess));
+  }
 
   /* A random message, switch of first char to save some time... */
   else switch (mess[0])
@@ -566,6 +571,35 @@ register char *dat, *pat, **res;
 }
 
 /*
+ * namedbyidentify: Rogue has named the thing an identify scroll was read
+ * on, "g) A scroll of remove curse".  In Rogue 3.4, where scrolls do not
+ * stack, another "scroll titled 'orgmizum wexbek er'" in the pack is one
+ * of remove curse too.  The line does not give the title, so we kept it
+ * for that thing and read the other as an unknown scroll.  Name every
+ * other thing of that title, and the next one picked up.
+ */
+
+namedbyidentify (ipos)
+int ipos;
+{ register int i;
+  char *realname ();
+
+  if (*idname && ipos >= 0 && ipos < invcount &&
+      inven[ipos].type == idtype && inven[ipos].str != NULL &&
+      itemis (ipos, KNOWN) && !streq (inven[ipos].str, idname))
+  { if (*realname (idtype, idname) == '\0')
+      infername (idtype, 0, idname, inven[ipos].str);
+    for (i = 0; i < invcount; i++)
+      if (i != ipos && inven[i].type == idtype && inven[i].str != NULL &&
+          streq (inven[i].str, idname))
+      { strcpy (inven[i].str, inven[ipos].str);
+        remember (i, KNOWN);
+      }
+  }
+  *idname = '\0';
+}
+
+/*
  * zapping: true if the last command we sent zapped a wand.
  */
 
@@ -611,7 +645,10 @@ char *name;
      * from there every letter was one out.
      */
     if (afterid >= LETTER (0) && afterid < LETTER (invcount))
-      inven[OBJECT (afterid)].count = 1;
+    { inven[OBJECT (afterid)].count = 1;
+      idtype = inven[OBJECT (afterid)].type;	/* See namedbyidentify */
+      strcpy (idname, inven[OBJECT (afterid)].str ? inven[OBJECT (afterid)].str : "");
+    }
     deleteinv (OBJECT (afterid));
     /*
      * The ';' sent with the space that cleared the last --More-- has
