@@ -183,15 +183,15 @@ int   strategize ()
 
   /* 
    * Don't give up, start all over!
+   *
+   * And if we have read a map of this level, believe it no longer: it
+   * has not shown us the way out.  The map of Rogue 3.4 and 3.6 makes a
+   * door of every secret door, but one we had seen as a wall is drawn
+   * as a wall still.  newlevel forgets the map, and we search again.
    */
 
-  {
-    /* Preserve didreadmap */
-    int wasmapped = didreadmap;
-    newlevel ();
-    display ("I would give up, but I am too stubborn, starting over...");
-    didreadmap = wasmapped;
-  }
+  newlevel ();
+  display ("I would give up, but I am too stubborn, starting over...");
   return (grope (10));
 }
 
