@@ -567,7 +567,7 @@ int *val, *avd, *cont;
       nc = c + deltc[k];
       
       /* For each unseen neighbour: add 10 to value. */
-      if (nr >= 1 && nr <= 22 && nc >= 0 && nc <= 80 &&
+      if (nr >= 1 && nr <= 22 && nc >= 0 && nc <= 79 &&
         !onrc (SEEN, nr, nc))
       { v += 10;
 
@@ -669,7 +669,7 @@ int *val, *avd, *cont;
       nc = c + deltc[k];
       
       /* For each unseen neighbour: add 10 to value. */
-      if (nr >= 1 && nr <= 22 && nc >= 0 && nc <= 80 &&
+      if (nr >= 1 && nr <= 22 && nc >= 0 && nc <= 79 &&
         !onrc (SEEN, nr, nc))
       { v += 10;
 
