@@ -548,7 +548,7 @@ class Tally:
                 % (self.n, r['seed'], r['verdict'], r['killer'],
                    r['level'] or '?', r['score'] or '?', r['seconds'],
                    self.n / minutes),
-                'wins %d/%d (%.2f%%)  mean %.0f L%.1f  best %d  deepest L%d  '
+                'wins %d/%d (%.3f%%)  mean %.0f L%.1f  best %d  deepest L%d  '
                 'problems %d'
                 % (t.wins, t.n, 100.0 * t.wins / t.n if t.n else 0,
                    mean, level, t.best, t.deep, self.bad))
