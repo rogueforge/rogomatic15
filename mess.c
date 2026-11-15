@@ -308,6 +308,10 @@ register char *mess, *mend;
       else if (MATCH("the flame *")) { if (zapping ()) infer (wand, "fire"); }
       else if (MATCH("the ice hits")) { if (zapping ()) infer (wand, "cold"); }
       else if (MATCH("the ice misses")) { if (zapping ()) infer (wand, "cold"); }
+      else if (MATCH("the ice hits the *"))
+      { if (zapping ()) infer (wand, "cold"); echoit=0; mshit (res1); }
+      else if (MATCH("the ice misses the *"))
+      { if (zapping ()) infer (wand, "cold"); echoit=0; msmiss (res1); }
       else if (MATCH("the ice whizzes by you"))
       { if (zapping ()) infer (wand, "cold"); else wasmissed ("ice monster"); }
       else if (MATCH("the ice whizzes past *")) { if (zapping ()) infer (wand, "cold"); }
