@@ -42,12 +42,15 @@ register char *rogue, *roguename;
     return (best); 
 
   /* Skip to the line starting with 'Rank...'. */
+  /* or "   Score" for version 5.4 */
   while (fgets (buffer, BUFSIZ, tmpfil) != NULL)
-    if (stlmatch (buffer, "Rank")) break;
+    if (stlmatch (buffer, "Rank") ||
+        stlmatch (buffer, "   Score")) break;
 
   if (! feof (tmpfil)) 
   { while (fgets (buffer, BUFSIZ, tmpfil) != NULL)
     { s = buffer;				/* point s at buffer */
+      while (*s == ' ' || *s == '\t') s++;	/* Skip to rank */
       while (ISDIGIT (*s)) s++;			/* Skip over rank */
       while (*s == ' ' || *s == '\t') s++;	/* Skip to score */
       score = atoi (s);				/* Read score */

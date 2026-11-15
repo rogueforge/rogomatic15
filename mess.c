@@ -29,6 +29,7 @@ static int fainted = 0;		/* A potion of haste has ended our haste */
 static char idname[100];	/* What the thing identified went by */
 static stuff idtype = none;	/* and what kind of thing it was */
 static int justreadid = 0;	/* True if just read identify scroll */
+static char idpending = 0;	/* Letter of the thing we chose to identify */
 static int gushed = 0;		/* True ==> water on the head msg recently */
 static int echoit;		/* True ==> echo this message to the user */
 
@@ -82,8 +83,31 @@ terpmes ()
 parsemsg (mess, mend)
 register char *mess, *mend;
 { int unknown = 0;
+  char idbuf[128];
 
   echoit = 1;
+
+  /*
+   * From Rogue 5.3 on, the thing an identify scroll is read on is named
+   * without its letter, "a ring of stealth(garnet)", and we went on
+   * calling it by its stone until the pack was looked at again.  We
+   * chose the letter ourselves: put it in front, and the answer is taken
+   * as Rogue 3.6's "g) a ring of stealth(garnet)" is.  Anything else
+   * first, such as "you must identify a potion", is no answer.  Rogue
+   * writes the answer after its question, on the same line.
+   */
+  if (idpending)
+  { static char ask[] = "identify what? (* for list): ";
+    char *a = stlmatch (mess, ask) ? mess + sizeof (ask) - 1 : mess;
+    if (version >= RV53A && mend - a < sizeof (idbuf) - 4 &&
+        (ISDIGIT (*a) || *a == '+' || *a == '-' ||
+         stlmatch (a, "a ") || stlmatch (a, "an ")))
+    { sprintf (idbuf, "%c) %s", idpending, a);
+      mess = idbuf; mend = idbuf + strlen (idbuf);
+      identifying = 1;
+    }
+    idpending = 0;
+  }
 
   /*----------------Take action based on type of message-------------*/
 
@@ -739,6 +763,11 @@ char *name;
     waitfor ("not a valid item"); waitfor ("--More--");
     sendnow (" %c;", id);		/* Pick an object to identify */
     usesynch = 0; justreadid=1;		/* Must reset inventory */
+    if (id != '*')			/* Rogue's answer names this one */
+    { idpending = id;
+      idtype = inven[OBJECT (id)].type;
+      strcpy (idname, inven[OBJECT (id)].str ? inven[OBJECT (id)].str : "");
+    }
   }
 
   newring = newweapon = 1; afterid = nextid = '\0';
@@ -978,7 +1007,17 @@ char *monster;
   /* Add data about the event to long term memory */
   if (mh != NONE)
   { addprob (&monhist[mh].theyhit, SUCCESS);
-    addstat (&monhist[mh].damage, lastdamage);
+    /*
+     * A monster that does no damage did none: what we lost came from
+     * another hitting in the same turn, whose message came first.  Nor
+     * count what we lost while zapping what may be a wand of drain life.
+     */
+    if (!(lastdamage > 0 &&
+          (streq (monster, "aquator") || streq (monster, "rust monster") ||
+           streq (monster, "nymph") || streq (monster, "floating eye") ||
+           streq (monster, "ice monster") ||
+           (zapping () && (Hp + lastdamage) / 2 <= lastdamage))))
+      addstat (&monhist[mh].damage, lastdamage);
     analyzeltm ();
   }
 }

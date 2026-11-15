@@ -661,7 +661,9 @@ int running;
 
       /* Now read chars until we have the end of the inventory. */
       /* Note misspelling in Rogue 'Peices', so dont assume anything */
-      waitfor ("Gold P");
+      /* Rogue 3.4 shows no inventory, and asks for a return when it */
+      /* keeps scores: wait for that, or Rogue and we wait for each other */
+      waitfor (version < RV36A ? "Press return" : "Gold P");
 
       /* Note that quitrogue sends a '\n' to get the score */
       quitrogue ("total winner", Gold, 0);
