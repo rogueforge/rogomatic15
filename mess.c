@@ -207,6 +207,8 @@ register char *mess, *mend;
 
     case 'l':
       if (MATCH("left or*")) echoit=0;
+      /* A ';' was no answer to that: getrogue has said left for us */
+      else if (MATCH("l or r")) echoit=0;
       else unknown++;
       break;
 
@@ -225,6 +227,8 @@ register char *mess, *mend;
       else if (MATCH("no room")) ;
       /* We took for a scroll what is none: look at the pack again */
       else if (MATCH("nothing to read")) usesynch = 0;
+      /* Nor is what we went to put on a ring */
+      else if (MATCH("not a ring")) usesynch = 0;
       else unknown++;
       break;
 
@@ -315,6 +319,9 @@ register char *mess, *mend;
       else if (MATCH("the monsters around you freeze")) holdmonsters ();
       else if (MATCH("the monster freezes")) holdmonsters ();
       else if (MATCH("that's inedible")) usesynch = 0; 
+      else if (MATCH("that's undrinkable")) usesynch = 0;
+      /* Rogue 3.4 and 3.6, of a trap: the tombstone comes next */
+      else if (MATCH("the * killed you")) ;
       else unknown++;
       break;
 
