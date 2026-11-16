@@ -58,9 +58,11 @@ dwait(int msgtype, char *f, ...)
 
   if (msgtype & D_FATAL)
   { extern jmp_buf commandtop;			/* From play */
+    extern int commandset;
     saynow ("%s", msg);
     playing = 0;
     quitrogue ("fatal error trap", Gold, SAVED);
+    if (!commandset) exit (1);		/* Before play, there is no top */
     longjmp (commandtop, 1);
   }
 

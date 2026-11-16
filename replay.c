@@ -75,7 +75,8 @@ positionreplay ()
     case 'n': if (curlev < numlev-1) fseek (logfile, levpos[curlev+1].pos, 0);
               else            fseek (logfile, levpos[curlev].pos, 0); break;
 	      break;
-    case 'l': fseek (logfile, levpos[numlev-1].pos, 0);
+    case 'l': if (numlev > 0) fseek (logfile, levpos[numlev-1].pos, 0);
+              else            fseek (logfile, 0L, 0);	/* No levels found */
 	      break;
     default:  fseek (logfile, 0L, 0);
   }

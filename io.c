@@ -1371,8 +1371,10 @@ int getlogtoken()
       case 't': ch = TA_TOK; break;
       case 'u': ch = UP_TOK; break;
       case 'E':
-	while (GETLOGCHAR != '}')
-	  ;
+	{ int c;			/* A log cut short ends here too */
+	  while ((c = GETLOGCHAR) != '}' && c != EOF)
+	    ;
+	}
 	ch = ER_TOK;
 	break;
     }

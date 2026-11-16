@@ -336,6 +336,7 @@ char roguename[241] = "Rog-O-Matic                             ";
 
 /* Used by onintr() to restart Rgm at top of command loop */
 jmp_buf  commandtop;
+int      commandset = 0;		/* True once commandtop is set */
 
 /*
  * Main program
@@ -614,6 +615,7 @@ char *argv[];
 
   istat = signal (SIGINT, SIG_IGN); /* save original status */
   setjmp (commandtop);              /* save stack position */
+  commandset = 1;		    /* dwait's fatal errors may come back */
   if (istat != SIG_IGN)
     signal (SIGINT, onintr);
 
