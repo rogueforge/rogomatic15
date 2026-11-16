@@ -51,6 +51,8 @@ handlearmor ()
     if (Level<13)		obj = havearmor (1, NOPRINT, RUSTPROOF);
     if (Level<13 && obj==NONE)	obj = havearmor (3, NOPRINT, ANY);
     if (obj==NONE)		obj = havearmor (2, NOPRINT, ANY);
+    /* No spare: rust stops at class 9, still better than none (10) */
+    if (obj==NONE)		obj = havearmor (1, NOPRINT, ANY);
   }
     
   /* If  the new armor is really bad, then don't bother wearing any */
