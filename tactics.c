@@ -576,7 +576,10 @@ plunge ()
     return (1);
   }
 
-  if (Level > 17 && Level < 26 && godownstairs (NOTRUNNING))
+  /* Rogue 5.4 doubles our hunger once we hold the amulet, and we came
+   * to it with no food: there, short of food, explore these levels too */
+  if (Level > 17 && Level < 26 && !(version == RV54A && larder < 3) &&
+      godownstairs (NOTRUNNING))
   { if (!on (STAIRS)) saynow ("Plunge mode!!!");
     return (1);
   }

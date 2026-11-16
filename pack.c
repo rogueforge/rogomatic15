@@ -416,7 +416,7 @@ char *msgstart, *msgend;
   /* If new item, record the change */
   if (newitem && what == armor) 
     newarmor = 1;
-  else if (newitem && what == ring)
+  else if (newitem && (what == ring || what == amulet))
     newring = 1;
   else if (newitem && what == food)
   { newring = 1; lastfoodlevel = Level; }

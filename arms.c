@@ -444,7 +444,20 @@ int i;
     return (0);
 
   /* A magical plus is worth 100 */
-  return (class + 100*magicplus);
+  class += 100*magicplus;
+
+  /*
+   * Holding the amulet, food is what the climb costs: Rogue 5.4 doubles
+   * our hunger for it, and in the others it leaves only our rings to eat.
+   * Put on no ring that eats, and take one off once we are not fighting.
+   */
+  if (class > 1000 && have (amulet) != NONE &&
+      !stlmatch (inven[i].str, "slow digestion") &&
+      !(stlmatch (inven[i].str, "see invisible") && beingstalked) &&
+      !(foughtmonster && itemis (i, INUSE)))
+    class = min (class - 1000, 999);
+
+  return (class);
 }
 
 /*
