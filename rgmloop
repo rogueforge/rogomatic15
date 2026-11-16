@@ -13,6 +13,9 @@ too, unless one level took --slow-level commands or more, several
 times the usual: that hero was going round in circles, and the game
 is kept as "slowlevel".
 
+A death on level 26 or deeper, where the amulet is, is kept as "deep":
+to see whether the hero found the amulet, and why it did not climb.
+
 A game whose Rogue goes away before it is over is kept as "roguegone".
 Rogue saves the game and exits on a fault of its own just as it does
 when it is killed from outside, so this is all that shows of a crash
@@ -348,6 +351,9 @@ class Game:
                 kind = 'slowlevel'
         elif verdict == 'died' and killer.startswith(('quit', 'user')):
             kind = 'quit'
+        elif verdict == 'died' and level.isdigit() and int(level) >= 26:
+            # Down where the amulet is and dead there: did it find it?
+            kind = 'deep'
         have = sum(1 for n in os.listdir(keepdir) if n.endswith('-' + kind))
         if self.cfg.keep_all or (kind not in ('died', 'stopped')
                                  and have < self.cfg.keep_max):

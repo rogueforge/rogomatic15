@@ -112,11 +112,6 @@ int   strategize ()
   if (trywand ())		/* Try to use a wand */
     return (1);
 
-  /* No food left and hungry: a new level is likelier to have food */
-  if (larder < 1 && (hungry () || weak () || fainting ()) &&
-      godownstairs (NOTRUNNING))
-    return (1);
-
   if (gotowardsgoal ())		/* Keep on trucking */
     return (1);
 
