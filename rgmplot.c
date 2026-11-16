@@ -12,6 +12,8 @@
 # define SCALE(n) (((n)+100)/200)
 # define isdigit(c) ((c) >= '0' && (c) <= '9')
 
+extern int appendf (char *buf, int size, char *fmt, ...);	/* utility.c */
+
 char *month[] = 
 { "Jan", "Feb", "Mar", "Apr", "May", "Jun",
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
@@ -81,13 +83,16 @@ char *argv[];
 	  plot[ravg-1] = plot[ravg] = plot[ravg+1] = '#';
       }
           
-      printf ("%3s %2d %4d\t%s\n", month[lastmon-1], lastday, lastyy, plot);
+      printf ("%3s %2d %4d\t%s\n",
+              lastmon >= 1 && lastmon <= 12 ? month[lastmon-1] : "???",
+              lastday, lastyy, plot);
       strcpy (plot, "|                                                 |");
       
     }
     
     if (score > EOF)
-    { if ((h = SCALE(score)) >= WIDTH)  sprintf (plot, "%s %d", plot, score);
+    { if ((h = SCALE(score)) >= WIDTH || h < 0)	/* Off the scale */
+        appendf (plot, sizeof (plot), " %d", score);
       else if (plot[h] == '9')          ;
       else if (isdigit(plot[h]))        plot[h]++;
       else                              plot[h] = '1';
@@ -126,8 +131,8 @@ char *s;
 
   if (endfile) return (EOF);
 
-  for (i=0; (ch = getchar()) != EOF && ch != '\n'; i++)
-    s[i] = ch;
+  for (i=0; (ch = getchar()) != EOF && ch != '\n'; )
+    if (i < 127) s[i++] = ch;		/* line[128] in getscore */
 
   s[i] = '\0';
   

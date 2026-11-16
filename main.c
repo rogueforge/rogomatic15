@@ -915,7 +915,11 @@ startlesson ()
     if (k != NULL &&
         sscanf (k, "%d,%d,%d,%d,%d,%d,%d,%d", &knob[0], &knob[1], &knob[2],
                 &knob[3], &knob[4], &knob[5], &knob[6], &knob[7]) == MAXKNOB)
-    { geneid = 0;
+    { int i;
+
+      for (i = 0; i < MAXKNOB; i++)		/* A knob is 0 to 99 */
+        knob[i] = knob[i] < 0 ? 0 : knob[i] > 99 ? 99 : knob[i];
+      geneid = 0;
       k_srch = knob[K_SRCH];	k_door = knob[K_DOOR];
       k_rest = knob[K_REST];	k_arch = knob[K_ARCH];
       k_exper = knob[K_EXPER];	k_run = knob[K_RUN];

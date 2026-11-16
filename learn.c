@@ -326,7 +326,8 @@ register genotype *gene;
   SKIPTO ('|', buf);
   SKIPCHAR (' ', buf);
   for (i=0; ISDIGIT (*buf); i++)
-  { if (i < MAXKNOB) gene->dna[i] = atoi (buf);
+  { /* A knob is 0 to 99: k_run or k_food of 100 divides by zero */
+    if (i < MAXKNOB) gene->dna[i] = atoi (buf) > 99 ? 99 : atoi (buf);
     SKIPDIG (buf);
     SKIPCHAR (' ', buf);
   }
@@ -597,6 +598,8 @@ static randompool (m)
 register int m;
 { register int i, g;
 
+  if (m > MAXM-1) m = MAXM-1;		/* genes[MAXM]; from gene -m */
+
   for (g=0; g<m; g++)
   { if (g >= length)
     { genes[g] = (genotype *) malloc (sizeof (**genes));
@@ -637,7 +640,10 @@ register int e1, e2;
     }
   }
 
-  /* Total worth zero, pick any gene at random */
+  /* Total worth zero, pick any gene at random; none to pick from (a pool
+     of one gene, which is the father) went round for ever, locked */
+  for (g = 0; g < length && (g==e1 || g==e2); g++) ;
+  if (g >= length) return (0);
   while ((g = randint (length))==e1 || g==e2) ;
   return (g);
 }

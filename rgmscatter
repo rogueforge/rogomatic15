@@ -6,5 +6,5 @@
 /usr/misc/.rogomatic/bin/rogomatic -s | \
 	colrm 48 | \
 	/usr/misc/.rogomatic/bin/datesub | \
-	sort -u +2n +0n +1n +4n +5 | \
+	sort -u -k3n -k1n -k2n -k5n -k6 | \
 	/usr/misc/.rogomatic/bin/rgmplot $*

@@ -66,7 +66,9 @@ char *argv[];
     if (score < min) { lowscore++; continue; }
 
     if (dolev) { h = level; }
-    else       { if ((h = BUCKET(score)) >= NUMBUK) h = NUMBUK-1; }
+    else       { h = BUCKET(score); }
+    if (h >= NUMBUK) h = NUMBUK-1;	/* The level came from the file */
+    if (h < 0) h = 0;
 
     bucket[h]++;
     
@@ -85,6 +87,7 @@ char *argv[];
     else if (stlmatch ("venus flytrap", killer))	killnum = 'f'-'a'+2;
     else if (stlmatch ("violet fungi", killer))		killnum = 'f'-'a'+2;
     else killnum = *killer - 'a' + 2;
+    if (killnum < 0 || killnum >= NOMON) killnum = 0;	/* Not a monster */
 
     killed[h][killnum]++;
         
@@ -161,7 +164,8 @@ char *killer;
   char line[128], mmstr[8], player[16], cheated=' ';
   while (fgets (line, 128, stdin))
   { dd = yy = *score = 0;
-    sscanf (line, "%s %d, %d %10s%d%c%17s",
+    *killer = '\0';
+    sscanf (line, "%7s %d, %d %10s%d%c%17s",	/* mmstr[8] */
             mmstr, &dd, &yy, player, score, &cheated, killer);
     if (strlen (line) > LEVELPOS) *level = atoi (line+LEVELPOS);
     if (yy > 0 &&

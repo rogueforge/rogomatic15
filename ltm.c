@@ -52,7 +52,10 @@ char *monster;
       return (m);
 
   if (nextmon >= MAXMON)			/* Check for overflow */
-    dwait (D_FATAL, "Overflowed monster array");
+  { /* Not fatal: from a memory file, before play, that left the lock */
+    dwait (D_ERROR, "Overflowed monster array");
+    return (0);
+  }
 
   strncpy (monhist[nextmon].m_name, monster, NAMSIZ-1);	/* Copy in the name */
   return (nextmon++);				/* Return the index */

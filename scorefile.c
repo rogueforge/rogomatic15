@@ -119,7 +119,7 @@ char *vers;
     /* If we have an old file and a delta file, merge them */
     if (scoref != NULL)
     { fclose (scoref);
-      sprintf (cmd, "sort +4nr -o %s %s; sort -m +4nr -o %s %s %s", 
+      sprintf (cmd, "sort -k5nr -o %s %s; sort -m -k5nr -o %s %s %s", 
                newfil, delfil, allfil, newfil, scrfil);
       system (cmd);
       if (filelength (allfil) != filelength (delfil) + filelength (scrfil))
@@ -137,7 +137,7 @@ char *vers;
     }
     else
     /* Only have delta file, sort into scorefile and unlink delta */
-    { sprintf (cmd, "sort +4nr -o %s %s", scrfil, delfil);
+    { sprintf (cmd, "sort -k5nr -o %s %s", scrfil, delfil);
       system (cmd);
       unlink (delfil);
       scoref = fopen (scrfil, "r");
