@@ -344,7 +344,7 @@ register char *mess, *mend;
       /* A bolt we zapped bounces off a wall: it names the wand too, */
       /* from Rogue 4.22 on (Rogue 3.6 says "The bolt bounces" of all) */
       else if (MATCH("the * bounces"))
-      { if (zapping () && version >= RV42A)
+      { if (zapunknown () && version >= RV42A)
         { if (streq (res1, "bolt")) infer (wand, "lightning");
           else if (streq (res1, "flame") && !seemonster ("dragon"))
             infer (wand, "fire");
@@ -356,19 +356,19 @@ register char *mess, *mend;
        * zapped one.  (Rogue knows the wand from then on, and names it in
        * the next inventory, but we went on calling it by its wood.)
        */
-      else if (MATCH("the bolt *")) { if (zapping ()) infer (wand, "lightning"); }
+      else if (MATCH("the bolt *")) { if (zapunknown ()) infer (wand, "lightning"); }
       /* A dragon's breath is "the flame" too: it names no wand of ours */
       else if (MATCH("the flame *"))
-      { if (zapping () && !seemonster ("dragon")) infer (wand, "fire"); }
-      else if (MATCH("the ice hits")) { if (zapping ()) infer (wand, "cold"); }
-      else if (MATCH("the ice misses")) { if (zapping ()) infer (wand, "cold"); }
+      { if (zapunknown () && !seemonster ("dragon")) infer (wand, "fire"); }
+      else if (MATCH("the ice hits")) { if (zapunknown ()) infer (wand, "cold"); }
+      else if (MATCH("the ice misses")) { if (zapunknown ()) infer (wand, "cold"); }
       else if (MATCH("the ice hits the *"))
-      { if (zapping ()) infer (wand, "cold"); echoit=0; mshit (res1); }
+      { if (zapunknown ()) infer (wand, "cold"); echoit=0; mshit (res1); }
       else if (MATCH("the ice misses the *"))
-      { if (zapping ()) infer (wand, "cold"); echoit=0; msmiss (res1); }
+      { if (zapunknown ()) infer (wand, "cold"); echoit=0; msmiss (res1); }
       else if (MATCH("the ice whizzes by you"))
-      { if (zapping ()) infer (wand, "cold"); else wasmissed ("ice monster"); }
-      else if (MATCH("the ice whizzes past *")) { if (zapping ()) infer (wand, "cold"); }
+      { if (zapunknown ()) infer (wand, "cold"); else if (!zapping ()) wasmissed ("ice monster"); }
+      else if (MATCH("the ice whizzes past *")) { if (zapunknown ()) infer (wand, "cold"); }
       else if (MATCH("the * hits it")) {echoit=0; mshit ("it");}
       else if (MATCH("the * misses it")) {echoit=0; msmiss ("it");}
       else if (MATCH("the * hits the *")) {echoit=0; mshit (res2);}
@@ -660,6 +660,17 @@ int ipos;
 
 zapping ()
 { return (*lastcmd == (version < RV42A ? 'p' : 'z'));
+}
+
+/*
+ * zapunknown: true if the last command zapped a wand we did not know yet.
+ * Only then can a bolt name it: a dragon we cannot see breathes "the
+ * flame" in the turn we zap, and infer() renamed even a wand we knew.
+ */
+
+zapunknown ()
+{ return (zapping () && lastwand >= 0 && lastwand < invcount &&
+          !itemis (lastwand, KNOWN));
 }
 
 /*
