@@ -15,6 +15,7 @@
 # include <pwd.h>
 # include <sys/types.h>
 # include <sys/stat.h>
+# include <fcntl.h>
 # include <stdarg.h>
 
 # include "install.h"
@@ -46,6 +47,19 @@ char *rgmdir ()
     return (RGMDIRDEF);
 
   return (dir);
+}
+
+/*
+ * lockname: The lock for the long term memory and score files.  It was
+ * "/tmp/Rgm Lock", where any other user could make it first and hold
+ * up every game at its end; RGMDIR is the user's own.
+ */
+
+char *lockname ()
+{ static char name[100];
+
+  sprintf (name, "%s/RgmLock", RGMDIR);	/* RGMDIR is at most 70 */
+  return (name);
 }
 
 /*
@@ -184,6 +198,16 @@ int (*exitproc)();
 
 # define NOWRITE 0
 
+/* Make the lock, but not over a file or link already there; let go of it */
+static int newlock (lokfil)
+char *lokfil;
+{ int fd = open (lokfil, O_WRONLY | O_CREAT | O_EXCL, NOWRITE);
+
+  if (fd < 0) return (FALSE);
+  close (fd);
+  return (TRUE);
+}
+
 lock_file (lokfil, maxtime)
 char *lokfil;
 int maxtime;
@@ -192,17 +216,17 @@ int maxtime;
   long time ();
 
   start:
-  if (creat (lokfil, NOWRITE) > 0)
+  if (newlock (lokfil))
     return TRUE;
 
   for (try = 0; try < 60; try++)
   { sleep (1);
-    if (creat (lokfil, NOWRITE) > 0)
+    if (newlock (lokfil))
       return TRUE;
   }
 
-  if (stat (lokfil, &statbuf) < 0)
-  { creat (lokfil, NOWRITE);
+  if (lstat (lokfil, &statbuf) < 0)
+  { newlock (lokfil);
     return TRUE;
   }
 

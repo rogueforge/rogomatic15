@@ -405,6 +405,10 @@ int   onat;                             /* 0 ==> Wait for waitstr
         if (row == 0 && pend && col < msgend ())
         { terpmes (); terped = 1; newmsg = 0; pend = 0; }
 
+        /* terpmes can read on (waitfor), and leave us anywhere */
+        if (row < 0 || row > 23 || col < 0 || col > 79)
+        { col++; break; }
+
         /* Only text that changes the message line makes a new message */
         if (row == 0 && screen[0][col] != ch) { newmsg = 1; aftermore = 0; }
         if (row == 0 && col < againlen) againlen = 0;	/* Another message */
@@ -493,6 +497,8 @@ terpbot ()
   extern int geneid;
   register int i, oldstr = Str, oldAc = Ac, oldExp = Explev;
 
+  sstr[0] = '\0';			/* In case Str: is not read */
+
   /* Since we use scanf to read this field, it must not be left blank */
   if (screen[23][78] == ' ') screen[23][78] = 'X';
 
@@ -546,8 +552,9 @@ terpbot ()
     /* Stuff the new values into the argument space (for ps command) */
     sprintf (modeline, "Rgm %d: Id%d L%d %d %d(%d) s%d a%d e%d    ",
              rogpid, geneid, Level, Gold, Hp, Hpmax, Str / 100, 10-Ac, Explev);
-    modeline[arglen-1] = '\0';
-    strcpy (parmstr, modeline);    
+    if (arglen > 0)			/* No more than both will hold */
+    { modeline[min (arglen, (int) sizeof (modeline)) - 1] = '\0';
+      strcpy (parmstr, modeline); }
 
     /* Handle Emacs and Terse mode */
     if (emacs || terse)
@@ -849,7 +856,8 @@ int terminationtype;            /* SAVED, FINSISHED, or DIED */
   char  *k, *r;
   
   /* Save the killer and score */
-  for (k=ourkiller, r=reason; *r && *r != ' '; ++k, ++r) *k = *r;
+  for (k=ourkiller, r=reason; *r && *r != ' ' && k < ourkiller+63; ++k, ++r)
+    *k = *r;					/* ourkiller[64] */
   *k = '\0';
   ourscore = gld;
 

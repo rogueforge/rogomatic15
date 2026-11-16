@@ -38,7 +38,7 @@ int ntrm;
   char  newfil[100];
   FILE *newlog;
 
-  sprintf (lokfil, "%s %s", LOCKFILE, vers);
+  sprintf (lokfil, "%s %.16s", LOCKFILE, vers);
   sprintf (newfil, "%s/rgmdelta%.16s", RGMDIR, vers);
 
   /* Defer interrupts while mucking with the score file */
@@ -92,7 +92,7 @@ char *vers;
     exit (1);
   }
 
-  sprintf (lokfil, "%s %s", LOCKFILE, vers);
+  sprintf (lokfil, "%s %.16s", LOCKFILE, vers);
   sprintf (scrfil, "%s/rgmscore%s", RGMDIR, vers);
   sprintf (delfil, "%s/rgmdelta%s", RGMDIR, vers);
   sprintf (newfil, "%s/NewScore%s", RGMDIR, vers);

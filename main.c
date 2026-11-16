@@ -508,7 +508,7 @@ char *argv[];
 			&emacs, &terse, &transparent, &quitat);
 
   /* The fourth argument is the Rogue name */
-  if (argc > 4)	strcpy (roguename, argv[4]);
+  if (argc > 4)	strncpy (roguename, argv[4], sizeof (roguename) - 1);
   else		sprintf (roguename, "Rog-O-Matic %s", RGMVER);
 
   /* Now count argument space and assign a global pointer to it */

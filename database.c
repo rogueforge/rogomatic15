@@ -79,15 +79,15 @@ char *name;
   if (i == NOTFOUND)
   { dbase[datalen].st = s;
     dbase[datalen].used = used;
-    strcpy (dbase[datalen].fakename, oldname);
-    strcpy (dbase[datalen++].roguenam, name);
+    strncpy (dbase[datalen].fakename, oldname, sizeof (dbase[0].fakename) - 1);
+    strncpy (dbase[datalen++].roguenam, name, sizeof (dbase[0].roguenam) - 1);
   }
   else
   { if (*dbase[i].roguenam && strcmp (dbase[i].roguenam, name))
       dwait (D_ERROR, "Inconsistent inference '%s', '%s'", 
              dbase[i].roguenam, name);
     else
-      strcpy (dbase[i].roguenam, name);
+      strncpy (dbase[i].roguenam, name, sizeof (dbase[0].roguenam) - 1);
     }
 }
 

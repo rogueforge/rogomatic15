@@ -54,7 +54,7 @@ char *monster;
   if (nextmon >= MAXMON)			/* Check for overflow */
     dwait (D_FATAL, "Overflowed monster array");
 
-  strcpy (monhist[nextmon].m_name, monster);	/* Copy in the name */
+  strncpy (monhist[nextmon].m_name, monster, NAMSIZ-1);	/* Copy in the name */
   return (nextmon++);				/* Return the index */
 }
 

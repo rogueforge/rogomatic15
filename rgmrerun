@@ -178,6 +178,7 @@ def main():
     os.close(slave)
 
     tok, got, done, differ, ended = Tokens(), '', 0, None, False
+    same = 0                            # got and want agree up to here
     status, skipped, refused = None, False, None
 
     def settle():
@@ -240,12 +241,15 @@ def main():
             if cut >= 0:
                 got = got[:mark] + got[cut + 4:]
         done = n
+        # Only what is new since the last command: all of it each time
+        # made a long log take days
         k = min(len(got), len(want))
-        if differ is None and got[:k] != want[:k]:
-            at = next(i for i in range(k) if got[i] != want[i])
+        if differ is None and got[same:k] != want[same:k]:
+            at = next(i for i in range(same, k) if got[i] != want[i])
             differ = (n, at)
             if not cfg.keep_going:
                 break
+        same = k
         if ended:
             break
 

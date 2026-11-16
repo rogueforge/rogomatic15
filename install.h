@@ -42,7 +42,7 @@
  * not be used unless RGMDIR is also defined.
  */
 
-# define LOCKFILE	"/tmp/Rgm Lock"
+# define LOCKFILE	(lockname ())	/* <RGMDIR>/RgmLock, see utility.c */
 
 /* 
  * This variable is the level at which we always start logging the game
@@ -107,10 +107,9 @@
 /* 
  * This directory must be defined.  It will contain logs of Rogomatic's
  * scores, an error.log file, and the long term memory file.  It must
- * be writeable by everyone, since score files must be created and
- * destroyed by anyone running the program.  Alternatively, the
- * player process could be made setuid, with that uid owning this
- * directory.
+ * be writeable by whoever runs the program.  Do not make the player
+ * setuid to share it: RGMDIR and other settings come from the
+ * environment, so any user could then aim its writes elsewhere.
  */
 
 # define RGMDIRDEF	"/usr/mlm/lib/rogomatic"
@@ -120,7 +119,7 @@
  * environment variable, see rgmdir() in utility.c.
  */
 
-extern char *rgmdir ();
+extern char *rgmdir (), *lockname ();
 # define RGMDIR		(rgmdir ())
 
 /* 

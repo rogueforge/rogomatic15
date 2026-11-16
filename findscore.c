@@ -28,13 +28,19 @@ register char *rogue, *roguename;
   FILE *tmpfil;
   int fd;
 
+  static char ok[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                     "0123456789/._-";
+
   fd = mkstemp(tmpfname);
 
-  if (fd > 0 && strlen (rogue) < sizeof (cmd) - 24)	/* Else it will not fit */
+  /* Not if it will not fit, nor if the shell would read more into it */
+  if (fd > 0 && strlen (rogue) < sizeof (cmd) - 26 &&
+      rogue[strspn (rogue, ok)] == '\0')
   {
-  /* Run 'rogue -s', and put the scores into a temp file */
-  sprintf (cmd, "%s -s >%s", rogue, tmpfname);
-  system (cmd); 
+  /* Run 'rogue -s', and put the scores into a temp file; a bare name is */
+  /* in this directory, as when we run it, not on the PATH */
+  sprintf (cmd, "%s%s -s >%s", strchr (rogue, '/') ? "" : "./", rogue, tmpfname);
+  system (cmd);
   }
 
   /* If no temp file created, return default score */
