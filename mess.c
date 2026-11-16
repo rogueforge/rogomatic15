@@ -427,7 +427,16 @@ register char *mess, *mend;
       else if (MATCH("wear what*")) echoit=0;
       else if (MATCH("what monster*")) echoit=0;
       else if (MATCH("wait, what's going*")) {infer(potion, "confusion"); confused=1;}
-      else if (MATCH("wait*that's a *")) ;
+      /* Rogue 3.4 leaves the mimic in its disguise; one that cannot reach */
+      /* us (we stand on scare monster) never shows itself: forget the     */
+      /* "object" there and do not walk into it again (seed 813906)        */
+      else if (MATCH("wait*that's a *"))
+      { if (version < RV36A && movedir != NOTAMOVE)
+        { deletestuff (atdrow (movedir), atdcol (movedir));
+          unsetrc (CANGO | SAFE, atdrow (movedir), atdcol (movedir));
+          setnewgoal ();
+        }
+      }
       else if (MATCH("what a*feeling*")) { infer(potion, "confusion"); confused=1; }
       else if (MATCH("what a*piece of paper")) infer (rscroll, "blank paper");
       /* All that Rogue 3.6 has to say of a wand that does nothing */

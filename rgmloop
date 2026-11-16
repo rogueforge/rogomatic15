@@ -125,6 +125,8 @@ def parse_args():
     p.add_argument('--keep-max', type=int, default=25,
                    help='most games to keep of any one kind of problem '
                         '(default 25); later ones are only counted')
+    p.add_argument('--keep-deep', type=int, default=None, metavar='N',
+                   help='most "deep" games to keep (default: --keep-max)')
     p.add_argument('--keep-all', action='store_true',
                    help='keep the log of every game, not only the bad ones')
     p.add_argument('--slow-level', type=int, default=1500, metavar='N',
@@ -341,7 +343,9 @@ class Game:
         # Deaths the player might have avoided are kept for study too
         kind = verdict
         busiest = ''
-        if verdict == 'died' and killer.startswith('star'):
+        # A starved hero that reached the amulet's level is kept as deep
+        if verdict == 'died' and killer.startswith('star') and \
+                not (level.isdigit() and int(level) >= 26):
             kind = 'starved'
             # Not bad luck if one level took several times the usual
             most, where, total = busiest_level(os.path.join(self.dir, log))
@@ -355,8 +359,11 @@ class Game:
             # Down where the amulet is and dead there: did it find it?
             kind = 'deep'
         have = sum(1 for n in os.listdir(keepdir) if n.endswith('-' + kind))
+        most = self.cfg.keep_max
+        if kind == 'deep' and self.cfg.keep_deep is not None:
+            most = self.cfg.keep_deep
         if self.cfg.keep_all or (kind not in ('died', 'stopped')
-                                 and have < self.cfg.keep_max):
+                                 and have < most):
             kept = os.path.join(self.cfg.dir, 'keep',
                                 'seed%d-%s' % (self.seed, kind))
             shutil.rmtree(kept, ignore_errors=True)
