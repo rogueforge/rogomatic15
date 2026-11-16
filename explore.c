@@ -193,6 +193,17 @@ int r, c;
   { if (timessearched[r][c] < attempttosearch) \
       timessearched[r][c] = attempttosearch; }
 
+/*
+ * deadendat: true if (r,c) is a passage square with one way out
+ */
+
+static int deadendat (r, c)
+int r, c;
+{ return (r >= 1 && r <= 22 && c >= 0 && c <= 79 && onrc (HALL, r, c) &&
+          (onrc (CANGO, r-1, c) != 0) + (onrc (CANGO, r+1, c) != 0) +
+          (onrc (CANGO, r, c-1) != 0) + (onrc (CANGO, r, c+1) != 0) == 1);
+}
+
 setpsd (print)
 { register int i, j, k, whereto, numberpsd=0;
 
@@ -214,6 +225,19 @@ setpsd (print)
     else if (attempt > 0 && ! onrc (BEEN|DOOR|HALL|ROOM|WALL|STAIRS, i, j) &&
         mazedoor (i, j))
     { if (!onrc (PSD, i, j)) numberpsd++; setrc(PSD,i,j); FIXATTEMPT (i,j); }
+
+    /*
+     * Set Possible Secret Door beside a dead end of a maze, from Rogue 5.3
+     * on: a hidden square there has the maze's passages all round it, on
+     * the diagonals too, which the dead end corridor rule below forbids.
+     */
+    else if (version >= RV53A && attempt > 0 &&
+             ! onrc (BEEN|DOOR|HALL|ROOM|WALL|STAIRS, i, j) &&
+             (deadendat (i-1, j) || deadendat (i+1, j) ||
+              deadendat (i, j-1) || deadendat (i, j+1)))
+    { if (!onrc (PSD, i, j)) numberpsd++;
+      setrc(DEADEND,i,j); setrc(PSD,i,j);
+    }
 
     /* Set Possible Secret Door for corridor secret door */
     else if (version >= RV53A &&
