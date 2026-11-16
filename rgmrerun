@@ -13,7 +13,10 @@ Rogue does whatever the log types, so it is started with no shell for
 its '!' command and with runs/rerun-home as its home directory, where
 its saved game goes.  Rog-O-Matic saves only as "Syy", under the name
 Rogue offers, and never opens Rogue's options, where that name can be
-changed: a log that does either is typed no further.
+changed: a log that does either is typed no further.  Nor is one with
+a command longer than any the player types (7 keys), which could open
+the options and name a file before we saw them; and Rogue is killed
+whenever we stop, by SIGKILL, which it cannot catch to save.
 
   ./rgmrerun runs/keep/seed1234-hang/log          does Rogue still do that?
   ./rgmrerun --watch LOG                          show the game as it goes
@@ -25,8 +28,13 @@ after which the two differ is reported.  The idea is Peter Schauer's
 "rerun" mode of 2008, done from outside the player.
 """
 
-import argparse, fcntl, os, pty, re, select, signal, struct, subprocess
-import sys, termios, time
+import argparse, atexit, ctypes, fcntl, os, pty, re, select, signal
+import struct, subprocess, sys, termios, time
+
+# The player's commands are at most 7 keys (14.5 million in the kept
+# logs); opening the options and naming a file there takes 11 or more
+MAXCMD = 8
+PR_SET_PDEATHSIG = 1
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ESC = 27
@@ -164,9 +172,17 @@ def main():
     tio[6][termios.VMIN], tio[6][termios.VTIME] = 1, 0
     termios.tcsetattr(slave, termios.TCSANOW, tio)
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 24, 80, 0, 0))
+    parent = os.getpid()
     pid = os.fork()
     if pid == 0:
         try:
+            # Out of our terminal's process group, so that a ^C or a
+            # closed window is not a signal Rogue saves on; and killed
+            # by the kernel when we die, even by SIGKILL
+            os.setsid()
+            ctypes.CDLL(None).prctl(PR_SET_PDEATHSIG, signal.SIGKILL)
+            if os.getppid() != parent:
+                os._exit(127)
             os.dup2(slave, 0)
             os.dup2(slave, 1)
             os.close(slave)
@@ -176,6 +192,18 @@ def main():
         finally:
             os._exit(127)
     os.close(slave)
+
+    def killrogue():
+        """However we stop, Rogue stops too, before its terminal closes."""
+        try:
+            if os.waitpid(pid, os.WNOHANG)[0] == 0:
+                os.kill(pid, signal.SIGKILL)
+                os.waitpid(pid, 0)
+        except ChildProcessError:
+            pass
+    atexit.register(killrogue)
+    for sig in (signal.SIGHUP, signal.SIGTERM):
+        signal.signal(sig, lambda s, f: sys.exit(1))
 
     tok, got, done, differ, ended = Tokens(), '', 0, None, False
     same = 0                            # got and want agree up to here
@@ -217,6 +245,9 @@ def main():
         saving = re.fullmatch(r'[ ;]*Syy', cmd)
         if 'S' in cmd and not saving and cmd != '/S;':
             refused = (n, 'saves the game as Rog-O-Matic never does')
+            break
+        if len(cmd) > MAXCMD:
+            refused = (n, 'types more keys at once than Rog-O-Matic does')
             break
         try:
             os.write(fd, cmd.encode('latin1'))
