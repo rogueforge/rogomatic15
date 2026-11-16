@@ -122,7 +122,9 @@ register int movetype;
   dir=mvdir[atrow][atcol]-FROM;
 
   if (dir > 7 || dir < 0)
-  { dwait (D_ERROR, "Followmap: direction invalid!");
+  { dwait (D_ERROR,
+	   "Followmap: direction invalid! (move %d at %d,%d, target %d,%d, map %d)",
+	   movetype, atrow, atcol, targetrow, targetcol, mvdir[atrow][atcol]);
     return (0);			      /* Something Broke */
   }
 
