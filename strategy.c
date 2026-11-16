@@ -112,6 +112,11 @@ int   strategize ()
   if (trywand ())		/* Try to use a wand */
     return (1);
 
+  /* No food left and hungry: a new level is likelier to have food */
+  if (larder < 1 && (hungry () || weak () || fainting ()) &&
+      godownstairs (NOTRUNNING))
+    return (1);
+
   if (gotowardsgoal ())		/* Keep on trucking */
     return (1);
 
@@ -634,10 +639,14 @@ int adj;		/* How many attackers are there? */
   }
 
   /* 
-   * Are healing potions worthwhile?
+   * Are healing potions worthwhile?  If we will die next round and are
+   * missing real HP, drink now - INCLUDING when the monster is already
+   * adjacent (turns==0).  That is the most lethal case, yet the old
+   * "turns > 0" guard skipped it.  Healing potions also raise Hpmax, so
+   * they are rarely wasted.
    */
    
-  if (die_in (1) && Hpmax-Hp > 10 && turns > 0 &&
+  if (die_in (1) && Hpmax-Hp > 10 &&
       ((obj = havenamed (potion, "extra healing")) != NONE ||
        (obj = havenamed (potion, "healing")) != NONE))
     return (quaff (obj));
@@ -787,10 +796,12 @@ int adj;		/* How many attackers are there? */
   }
   
   /* 
-   * Buy buy birdy!
+   * Buy buy birdy!  Teleport an adjacent attacker away - and also a dragon
+   * even at range: it flames us from a distance and we (rightly) won't
+   * flee it, so waiting for it to close just means eating flame first.
    */
    
-  if (die_in (1) && mdir != NONE && turns == 0 &&
+  if (die_in (1) && mdir != NONE && (turns == 0 || streq (monster, "dragon")) &&
       (obj = havewand ("teleport away")) != NONE &&
       point (obj, mdir))
   { if (streq (monster, "violet fungi")) beingheld = 0;
