@@ -50,6 +50,9 @@ int   strategize ()
   if (fightinvisible ())        /* Claude Raines! */
     return (1);
 
+  if (unstick ())		/* Round and round: get out of it */
+    return (1);
+
   if (tomonster ())             /* Go play with the pretty monster */
     return (1);
 
@@ -1355,5 +1358,92 @@ quitforhonors ()
     return (1);
   }
 
+  return (0);
+}
+
+/*
+ * Getting stuck.  Rules that each want something else can walk us back
+ * and forth over a few squares for good: a dark room hides a monster we
+ * went off to shoot, and once forgotten we walk back to it; a monster
+ * asleep by the only way on gets a wide berth, and so does the way on.
+ * Rogue 3.4 and 3.6 end no game by hunger, and such a game went on till
+ * our limit of turns (seeds 783801, 809579, 842229).
+ *
+ * stucknote, called with every command, keeps where we were and what
+ * we knew.  We are stuck when of the last STUCKWIN commands at least
+ * half were steps, all on STUCKSQ squares or fewer, and nothing changed:
+ * nothing new found, no gold, experience, pack or level.  Then we make
+ * for the stairs, or else for a sleeping monster (one may lie on the
+ * stairs), until one of those changes.
+ */
+
+# define STUCKWIN	(400)
+# define STUCKSQ	(6)
+
+static short stkr[STUCKWIN], stkc[STUCKWIN];
+static char  stkm[STUCKWIN];
+static long  stks[STUCKWIN];
+static long  stkn = 0;
+static long  stucklatch = 0;
+
+/* What we hold and where we stand in the game, without what we found */
+static long stuckhold ()
+{ return ((((long) Level * 7919 + Explev) * 7919 + Exp) * 7919 + Gold) * 131
+         + invcount;
+}
+
+stucknote ()
+{ extern int newfound;
+  int k = stkn++ % STUCKWIN;
+
+  stkr[k] = atrow; stkc[k] = atcol;
+  stkm[k] = (movedir != NOTAMOVE);
+  stks[k] = stuckhold () * 7919 + newfound;
+}
+
+static int stuck ()
+{ register int i, j, n = 0, moves = 0;
+  int sqr[STUCKSQ], sqc[STUCKSQ];
+  long sig;
+
+  if (stkn < STUCKWIN) return (0);
+
+  sig = stks[(stkn - 1) % STUCKWIN];
+  for (i = 0; i < STUCKWIN; i++)
+  { if (stks[i] != sig) return (0);
+    moves += stkm[i];
+    for (j = 0; j < n; j++)
+      if (sqr[j] == stkr[i] && sqc[j] == stkc[i]) break;
+    if (j == n)
+    { if (n == STUCKSQ) return (0);
+      sqr[n] = stkr[i]; sqc[n] = stkc[i]; n++;
+    }
+  }
+
+  return (moves >= STUCKWIN / 2);
+}
+
+unstick ()
+{ int genericinit (), sleepvalue ();
+
+  if (stucklatch == 0)
+  { if (!stuck ()) return (0);
+    stucklatch = stuckhold ();
+  }
+
+  /* Something has changed: back to our usual ways */
+  if (stuckhold () != stucklatch)
+  { stucklatch = 0; return (0); }
+
+  display ("Stuck, leaving...");
+
+  new_stairs = 1;
+  if (godownstairs (RUNNING))
+    return (1);
+
+  if (makemove (ATTACKSLEEP, genericinit, sleepvalue, REUSE))
+    return (1);
+
+  stucklatch = 0;
   return (0);
 }

@@ -108,6 +108,7 @@ command (int tmode, char *f, ...)
     case 'N': movedir = 7; wakemonster (movedir); break;
     default:  movedir = NOTAMOVE;
   }
+  stucknote ();			/* Where we are, for stuck() */
   didfight = 0;
   
   /* If in a real game (not replaying), then check for looping */

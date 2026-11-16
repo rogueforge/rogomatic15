@@ -86,6 +86,22 @@ int   r, c;
 }
 
 /*
+ * sleepingeye: Is there a floating eye not known to be awake on (r,c)?
+ */
+
+sleepingeye (r, c)
+int   r, c;
+{ int   i;
+
+  for (i = 0; i < mlistlen; ++i)
+    if (mlist[i].mcol == c && mlist[i].mrow == r)
+      return (mlist[i].q != AWAKE &&
+              streq (monname (mlist[i].chr), "floating eye"));
+
+  return (0);
+}
+
+/*
  * wakeadjacent: Something we cannot see for what it is attacked us:
  * any monster next to us may have done it.
  */

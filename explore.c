@@ -150,7 +150,8 @@ int r, c, depth, *val, *avd, *cont;
   if (onrc (SCAREM, r, c) && version < RV53A && objcount != maxobj)
     *avd += 200;
 
-  if (onrc (SLEEPER, r, c))
+  /* Not a sleeping eye in Rogue 3.4 or 3.6: struck, it can hold us for good */
+  if (onrc (SLEEPER, r, c) && !(version < RV42A && sleepingeye (r, c)))
   { *val = 1;
     *avd = 0;
     /* *cont = 0;  // default value when called // */

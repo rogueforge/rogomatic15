@@ -1054,8 +1054,11 @@ dumpmazedoor ()
  * foundnew: Reactivate rules which new new squares to work
  */
 
+int newfound = 0;		/* Times we found something new: see stuck() */
+
 foundnew ()
-{ new_mark = new_findroom = new_search = new_stairs = 1;
+{ newfound++;
+  new_mark = new_findroom = new_search = new_stairs = 1;
   reusepsd = teleported = 0;
   cancelmove (SECRETDOOR);
   unrest ();
