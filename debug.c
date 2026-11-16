@@ -155,12 +155,13 @@ char sep;
            "othr hand fght rest move expl rung grop srch door total",
            sep, sep);
 
-  for (i=1; i<=MaxLevel; i++)
-  { sprintf (s, "%slevel %2d:     ", s, i);
+  /* Added to, never past s, which level 28 ran over; timespent[100] */
+  for (i=1; i<=MaxLevel && i<100; i++)
+  { appendf (s, sizeof (s), "level %2d:     ", i);
     for (j = T_OTHER; j < T_LISTLEN; j++)
-      sprintf (s, "%s%5d", s, timespent[i].activity[j]);
-    sprintf (s, "%s%6d%c",
-             s, timespent[i].timestamp - timespent[i-1].timestamp, sep);
+      appendf (s, sizeof (s), "%5d", timespent[i].activity[j]);
+    appendf (s, sizeof (s), "%6d%c",
+             timespent[i].timestamp - timespent[i-1].timestamp, sep);
   }
 
   if (f == NULL)

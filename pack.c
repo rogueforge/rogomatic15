@@ -32,16 +32,17 @@ register int i;
   { sprintf (item, "%c) %4d %d*%s:", LETTER(i), worth(i),
              inven[i].count, stuffmess[(int)inven[i].type]);
 
+    /* Added to, never past ispace (a long name ran over it) */
     if (inven[i].phit != UNKNOWN && inven[i].pdam == UNKNOWN)
-      sprintf (item, "%s (%d)", item, inven[i].phit);
+      appendf (item, sizeof (ispace), " (%d)", inven[i].phit);
     else if (inven[i].phit != UNKNOWN)
-      sprintf (item, "%s (%d,%d)", item, inven[i].phit, inven[i].pdam);
+      appendf (item, sizeof (ispace), " (%d,%d)", inven[i].phit, inven[i].pdam);
 
     if (inven[i].charges != UNKNOWN)
-      sprintf (item, "%s [%d]", item, inven[i].charges);
+      appendf (item, sizeof (ispace), " [%d]", inven[i].charges);
 
-    sprintf (item, "%s %s%s%s%s%s%s%s%s%s.",	  /* DR UTexas */
-            item, inven[i].str, 
+    appendf (item, sizeof (ispace), " %s%s%s%s%s%s%s%s%s.",	  /* DR UTexas */
+            inven[i].str,
              (itemis (i, KNOWN) ? "" : ", unknown"),
              (used (inven[i].type, inven[i].str) ? ", tried" : ""),
              (itemis (i, CURSED) ? ", cursed" : ""),
@@ -259,6 +260,11 @@ char *msgstart, *msgend;
     deletestuff (atrow, atcol);
     unsetrc (USELESS, atrow, atcol);
     newitem = 1; }
+
+  /* Only a pack letter: any other (a digit, a byte over 127) made a slot
+     far outside inven[], and the pack was rolled down over our globals */
+  if (ipos < 0 || ipos >= MAXINV)
+    return (0);
          
   if (ISDIGIT(*mess))
   { n=atoi(mess); mess += 2+(n>9); }

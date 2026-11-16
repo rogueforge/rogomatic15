@@ -53,10 +53,11 @@ char *string;
 int useobj (s, oldname)
 stuff s;
 char *oldname;
-{ if (findentry (s, oldname) == NOTFOUND)
+{ /* Not past the table: names too long to match came in afresh each time */
+  if (findentry (s, oldname) == NOTFOUND && datalen < TABLESIZE)
   { dbase[datalen].st = s;
     dbase[datalen].used = 1;
-    strcpy (dbase[datalen].fakename, oldname);
+    strncpy (dbase[datalen].fakename, oldname, sizeof (dbase[0].fakename) - 1);
     strcpy (dbase[datalen++].roguenam, "");
   }
 }
@@ -76,7 +77,9 @@ char *name;
 
   i = findentry (s, oldname);
 
-  if (i == NOTFOUND)
+  if (i == NOTFOUND && datalen >= TABLESIZE)	/* Table full, see useobj */
+    return;
+  else if (i == NOTFOUND)
   { dbase[datalen].st = s;
     dbase[datalen].used = used;
     strncpy (dbase[datalen].fakename, oldname, sizeof (dbase[0].fakename) - 1);

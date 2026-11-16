@@ -50,6 +50,23 @@ char *rgmdir ()
 }
 
 /*
+ * appendf: Add to the end of a string, never past its size.  For the
+ * reports once built by sprintf (s, "%s...", s, ...), which copies a
+ * string onto itself and has no bound.
+ */
+
+int appendf (char *buf, int size, char *fmt, ...)
+{ va_list ap;
+  int n = strlen (buf);
+
+  if (n >= size - 1) return (0);
+  va_start (ap, fmt);
+  vsnprintf (buf + n, size - n, fmt, ap);
+  va_end (ap);
+  return (1);
+}
+
+/*
  * lockname: The lock for the long term memory and score files.  It was
  * "/tmp/Rgm Lock", where any other user could make it first and hold
  * up every game at its end; RGMDIR is the user's own.

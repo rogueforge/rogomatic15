@@ -312,22 +312,23 @@ currentrectangle ()
     while (any)
     { any = 0;
 
-      if (flags & fT)
+      /* Not past the map: a broken Rogue's rows of floor wrap round */
+      if ((flags & fT) && curt > 1)
         for (r = curt - 1, c = curl - 1; c <= curr + 1; c++)
           if (onrc (ROOM, r, c))      { curt--; any = 1; break; }
           else if (seerc ('-', r, c)) { flags &= ~fT; break; }
 
-      if (flags & fB)
+      if ((flags & fB) && curb < 22)
         for (r = curb + 1, c = curl - 1; c <= curr + 1; c++)
           if (onrc (ROOM, r, c))      { curb++; any = 1; break; }
           else if (seerc ('-', r, c)) { flags &= ~fB; break; }
 
-      if (flags & fL)
+      if ((flags & fL) && curl > 0)
         for (r = curt, c = curl - 1; r <= curb; r++)
           if (onrc (ROOM, r, c))      { curl--; any = 1; break; }
           else if (seerc ('|', r, c)) { flags &= ~fL; break; }
 
-      if (flags & fR)
+      if ((flags & fR) && curr < 79)
         for (r = curt, c = curr + 1; r <= curb; r++)
           if (onrc (ROOM, r, c))      { curr++; any = 1; break; }
           else if (seerc ('|', r, c)) { flags &= ~fR; break; }
@@ -855,6 +856,9 @@ register int r, c;
 
   if (dir % 4 == 0) 			     /* If horizontal dir */
   { inc = -deltc[dir]; rm = whichroom (r, c);
+    /* Out of every room's place, or no place beyond it that way: no
+       Rogue draws such a door, and bounds[] has nothing for it */
+    if (rm < 0 || (inc < 0 ? rm % 3 == 0 : rm % 3 == 2)) return;
     end1 = bounds[rm].top; end2 = bounds[rm].bot;
     if (inc < 0) end = bounds[rm-1].left;
     else         end = bounds[rm+1].right;
@@ -877,6 +881,7 @@ register int r, c;
 
   else
   { inc = -deltr[dir]; rm = whichroom (r, c);
+    if (rm < 0 || (inc < 0 ? rm < 3 : rm > 5)) return;	/* As above */
     end1 = bounds[rm].left; end2 = bounds[rm].right;
     if (inc < 0) end = bounds[rm-3].top;
     else         end = bounds[rm+3].bot;

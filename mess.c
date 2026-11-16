@@ -123,7 +123,7 @@ register char *mess, *mend;
   else if (MATCH("wielding *") || MATCH("* hand) (*)")) echoit=0;
 
   /* Message indicates we picked up a new item */
-  else if (mend[-1]==')' && mend[-3]=='(')
+  else if (mend - mess >= 3 && mend[-1]==')' && mend[-3]=='(')
   { echoit = !inventory (mess, mend); identifying = justreadid = 0; }
 
   /* Message describes an old item already in our pack */
@@ -279,7 +279,8 @@ register char *mess, *mend;
       break;
 
     case 'n':
-      if (MATCH("nothing happens")) inven[lastwand].charges = 0;
+      if (MATCH("nothing happens"))
+      { if (lastwand >= 0 && lastwand < MAXINV) inven[lastwand].charges = 0; }
       else if (MATCH("no more *")) ;
       else if (MATCH("nothing appropriate")) ;
       else if (MATCH("no room")) ;
@@ -1170,22 +1171,23 @@ char sep;
 { register int m;
   char s[1024], *monname ();
 
+  /* Added to, never past s: long monster names ran over it */
   sprintf (s, "Monsters killed:%c%c", sep, sep);
 
   for (m=0; m<=26; m++)
     if (monkilled[m] > 0)
-    { sprintf (s, "%s\t%d %s%s%c", s, monkilled[m],  monname (m+'A'-1),
+    { appendf (s, sizeof (s), "\t%d %s%s%c", monkilled[m],  monname (m+'A'-1),
                plural (monkilled[m]), sep);
     }
 
-  sprintf (s, "%s%cTotal: %d%c%c", s, sep, totalkilled, sep, sep);
-  
-  sprintf (s, "%sHit %d out of %d times, was hit %d out of %d times.%c", s,
+  appendf (s, sizeof (s), "%cTotal: %d%c%c", sep, totalkilled, sep, sep);
+
+  appendf (s, sizeof (s), "Hit %d out of %d times, was hit %d out of %d times.%c",
            hits, misses+hits,
            timeshit, timesmissed+timeshit, sep);
 
   if (numgold > 0)
-    sprintf (s, "%sGold %d total, %d pots, %d average.%c",  s,
+    appendf (s, sizeof (s), "Gold %d total, %d pots, %d average.%c",
              sumgold, numgold, (sumgold*10+5) / (numgold*10), sep);
 
   if (f == NULL)

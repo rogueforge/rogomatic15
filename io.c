@@ -874,13 +874,14 @@ int terminationtype;            /* SAVED, FINSISHED, or DIED */
            month[ts -> tm_mon], ts -> tm_mday, 1900 + ts -> tm_year,
            getname (), gld, cheat ? "*" : " ", reason, MaxLevel, Hpmax);
   
+  /* Added to, never past sumline[128] (sprintf onto itself had no bound) */
   if (Str % 100)
-    sprintf (sumline, "%s%2d.%2d", sumline, Str/100, Str%100);
+    appendf (sumline, 128, "%2d.%2d", Str/100, Str%100);
   else
-    sprintf (sumline, "%s  %2d ", sumline, Str/100);
-  
-  sprintf (sumline, "%s %2d %2d/%-6d  %d", 
-           sumline, Ac, Explev, Exp, ltm.gamecnt);
+    appendf (sumline, 128, "  %2d ", Str/100);
+
+  appendf (sumline, 128, " %2d %2d/%-6d  %d",
+           Ac, Explev, Exp, ltm.gamecnt);
 
   /* Now write the summary line to the log file */
   at (23, 0); clrtoeol (); refresh ();

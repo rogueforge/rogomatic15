@@ -24,6 +24,7 @@ extern char lastname[];		/* Name of last potion/scroll/wand */
 extern char nextid;		/* Next object to identify */
 extern char ourkiller[];	/* What was listed on the tombstone */
 extern char *parmstr;		/* Pointer to argument space */
+extern int appendf (char *buf, int size, char *fmt, ...);	/* utility.c */
 extern char queue[];		/* stuff to be sent to Rogue */
 extern char roguename[241];		/* Name we are playing under */
 extern struct screenguard screenguard; /* characters drawn by Rogue */

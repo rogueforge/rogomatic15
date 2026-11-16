@@ -170,6 +170,7 @@ register int movetype;
 
   /* Maybe search unsafe square before moving onto it */
   if (timemode != T_RUNNING && !onrc (SAFE, atrow+dr, atcol+dc) &&
+      atrow+dr >= 0 && atrow+dr < 24 && atcol+dc >= 0 && atcol+dc < 80 &&
       timessearched[atrow+dr][atcol+dc] < searchit)
   { command (T_SEARCHING, "s"); return (1); }
 

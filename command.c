@@ -46,6 +46,17 @@ int   d, mode;
  * gather information are sent to Rogue using the 'send' function.
  */
 
+/*
+ * packslot: Is i a slot of the pack with an item in it?  A command with
+ * no letter, or one replayed before any inventory, gave none (-97, or
+ * a slot whose name was still NULL).
+ */
+
+int packslot (i)
+int i;
+{ return (i >= 0 && i < MAXINV && inven[i].str != NULL);
+}
+
 /* VARARGS2 */
 command (int tmode, char *f, ...)
 { int times;
@@ -122,8 +133,9 @@ command (int tmode, char *f, ...)
   times = commandcount (cmd);
   if (tmode < T_OTHER || tmode >= T_LISTLEN) tmode = T_OTHER;
   turns += times;
-  timespent[Level].timestamp = turns;
-  timespent[Level].activity[tmode] += times > 1 ? times : 1;
+  if (Level >= 0 && Level < 100)	/* timespent[100]; Level is Rogue's */
+  { timespent[Level].timestamp = turns;
+    timespent[Level].activity[tmode] += times > 1 ? times : 1; }
 
   /* Do the inventory stuff */
   if (movedir == NOTAMOVE)
@@ -194,17 +206,17 @@ char *cmd;
 		break;
 
     case 'q':	lastobj = OBJECT (commandarg (cmd, 1));
-		if (lastobj < 0 || lastobj >= MAXINV) break;
+		if (!packslot (lastobj)) break;
 		usemsg ("Quaffing", lastobj);
-		strcpy (lastname, inven[lastobj].str);
+		strncpy (lastname, inven[lastobj].str, 63);	/* lastname[64] */
 		useobj (potion, inven[lastobj].str);
 		removeinv (lastobj);
 		break;
 
     case 'r':	lastobj = OBJECT (commandarg (cmd, 1));
-		if (lastobj < 0 || lastobj >= MAXINV) break;
+		if (!packslot (lastobj)) break;
 		usemsg ("Reading", lastobj);
-		strcpy (lastname, inven[lastobj].str);
+		strncpy (lastname, inven[lastobj].str, 63);
 		useobj (rscroll, inven[lastobj].str);
 		removeinv (lastobj);
 		break;
@@ -217,9 +229,9 @@ char *cmd;
 
     case 'p': case 'z':
 		lastwand = OBJECT (commandarg (cmd, 2));
-		if (lastwand < 0 || lastwand >= MAXINV) break;
+		if (!packslot (lastwand)) { lastwand = NONE; break; }
 		usemsg ("Pointing", lastwand);
-		strcpy (lastname, inven[lastwand].str);
+		strncpy (lastname, inven[lastwand].str, 63);
 		useobj (wand, inven[lastwand].str);
 
 		/*
@@ -242,6 +254,7 @@ char *cmd;
 		break;
 
     case 'P':	obj = OBJECT (commandarg (cmd, 1));
+		if (!packslot (obj)) break;
 		usemsg ("Putting on", obj);
 
 		if (commandarg (cmd, 2) == 'l')		leftring = obj;
@@ -283,7 +296,8 @@ char *cmd;
                 newarmor = 1;
 		break;
 
-    case 'W':	currentarmor = OBJECT (commandarg (cmd, 1));
+    case 'W':	if (!packslot (OBJECT (commandarg (cmd, 1)))) break;
+		currentarmor = OBJECT (commandarg (cmd, 1));
 		usemsg ("About to wear", currentarmor);
 		remember (currentarmor, INUSE);
                 newarmor = 1;
@@ -301,6 +315,7 @@ bumpsearchcount ()
     for (dc = -1; dc <= 1; dc++)
       /* Avoid char overflow, and leaving the map at column 0 (Rogue 5.3) */
       if (atcol+dc >= 0 && atcol+dc < 80 &&
+          atrow+dr >= 0 && atrow+dr < 24 &&	/* Before '@' is seen, row 0 */
           timessearched[atrow+dr][atcol+dc] < 127)
       timessearched[atrow+dr][atcol+dc]++;
 }

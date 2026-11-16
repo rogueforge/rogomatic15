@@ -120,6 +120,7 @@
  */
 
 extern char *rgmdir (), *lockname ();
+extern int appendf (char *buf, int size, char *fmt, ...);
 # define RGMDIR		(rgmdir ())
 
 /* 
