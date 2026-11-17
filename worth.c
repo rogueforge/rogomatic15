@@ -111,7 +111,8 @@ int obj;
   else if (stlmatch (inven[obj].str, "enchant")) value = 800;
   else if (stlmatch (inven[obj].str, "extra healing")) value = 900;
   else if (stlmatch (inven[obj].str, "healing")) value = 750;
-  else if (stlmatch (inven[obj].str, "protect") && !protected) value = 1000;
+  else if (inven[obj].type == rscroll &&	/* not a ring of protection */
+           stlmatch (inven[obj].str, "protect") && !protected) value = 1000;
 
   /* Now return the value, assure in the range [0..5000] */
   return (value < 0 ? 0 : value > 5000 ? 5000 : value);

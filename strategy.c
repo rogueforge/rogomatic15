@@ -1260,7 +1260,7 @@ fightinvisible ()
 
   /* Can we teleport out of here? */  
   if (Hp < INVDAM && beingstalked > INVPRES &&
-      (obj = havenamed (rscroll, "teleport")) != NONE && reads (obj))
+      (obj = havenamed (rscroll, "teleportation")) != NONE && reads (obj))
   { beingstalked = INVPRES-1;
     return (1); }  
 
