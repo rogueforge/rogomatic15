@@ -84,13 +84,14 @@ static int roguewaiting ()
 }
 
 /*
- * msgend: the column just past the text on the message line.
+ * msgend: the column just past the text on the message line (before PC
+ * Rogue's repeat count at column 75, which is no text of a message).
  */
 
 static int msgend ()
 { register int i;
 
-  for (i = 80; i > 0 && screen[0][i-1] == ' '; i--) ;
+  for (i = (version == RV55A) ? 75 : 80; i > 0 && screen[0][i-1] == ' '; i--) ;
   return (i);
 }
 
@@ -510,8 +511,10 @@ int   onat;                             /* 0 ==> Wait for waitstr
         if (row < 0 || row > 23 || col < 0 || col > 79)
         { col++; break; }
 
-        /* Only text that changes the message line makes a new message */
-        if (row == 0 && screen[0][col] != ch) { newmsg = 1; aftermore = 0; }
+        /* Only text that changes the message line makes a new message, */
+        /* and PC Rogue's repeat count, redrawn at each step, is no text */
+        if (row == 0 && screen[0][col] != ch && !(version == RV55A && col >= 75))
+        { newmsg = 1; aftermore = 0; }
         if (row == 0 && col < againlen) againlen = 0;	/* Another message */
         screen[row][col++] = ch;
         break;

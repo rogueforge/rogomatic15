@@ -433,7 +433,9 @@ char *msgstart, *msgend;
   /* a new object and roll the other objects down */
 
   if (n > 1 && ipos < invcount && inven[ipos].type == what &&
-      n == inven[ipos].count+1 &&
+      (n == inven[ipos].count+1 ||
+       /* PC Rogue piles missiles that fall together: we pick up several */
+       version == RV55A && n > inven[ipos].count) &&
       (stlmatch(objname, inven[ipos].str) ||
        (*shown && streq (shown, inven[ipos].str))) &&	/* "blue" */
       inven[ipos].phit == plushit &&
