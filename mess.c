@@ -141,6 +141,7 @@ static char *pcsays[][2] = {
 /* and some that no Rogue before it said, and we need not hear */
 static char *pcquiet[] = {
   "the slime divides", "ick!", "ok, i'll be brief", "and achieve the rank of *",
+  "the frost hits the *", "the frost whizzes past the *",	/* I at others */
   "you are damaged by the fall", "you feel bloated and fall asleep", NULL
 };
 

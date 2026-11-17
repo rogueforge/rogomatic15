@@ -188,7 +188,7 @@ quaffpotion ()
        know (potion, "blindness") &&
 	(obj = havenamed (potion, "healing")) != NONE ||
        know (potion, "blindness") &&
-	(know (potion, "hallucination") || version < RV53A)  &&
+	(know (potion, "hallucination") || version < RV53A || version == RV55A) &&
         Level < 15 && (obj = havenamed (potion, "extra healing")) != NONE) &&
       quaff (obj))
     return (1);
@@ -304,11 +304,11 @@ readscroll ()
     if (version <= RV36A && !know (rscroll, "create monster") && gotocorner ())
       return (1);
 
-    /* Must put on our good armor first */
+    /* Must put on our good armor first (PC Rogue has no protect armor) */
     if (!cursedarmor && 
         (!know(rscroll, "enchant armor") ||
 	 stlmatch(inven[obj].str, "enchant armor") ||
-         !know(rscroll, "protect armor") ||
+         !know(rscroll, "protect armor") && version != RV55A ||
 	 stlmatch(inven[obj].str, "protect armor")))
     { int obj2 = havearmor (1, NOPRINT, ANY); /* Pick our best armor */
 
