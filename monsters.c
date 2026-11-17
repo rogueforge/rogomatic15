@@ -156,6 +156,31 @@ sleepmonster ()
 }
 
 /*
+ * monstersbeside: how many monsters we know of are next to us.
+ */
+
+int monstersbeside ()
+{ register int i, n = 0;
+
+  for (i = 0; i < mlistlen; i++)
+    if (max (abs (mlist[i].mrow - atrow), abs (mlist[i].mcol - atcol)) == 1) n++;
+  return (n);
+}
+
+/*
+ * monstersnear: how many monsters we know of are within d squares of us.
+ */
+
+int monstersnear (d)
+int d;
+{ register int i, n = 0;
+
+  for (i = 0; i < mlistlen; i++)
+    if (max (abs (mlist[i].mrow - atrow), abs (mlist[i].mcol - atcol)) <= d) n++;
+  return (n);
+}
+
+/*
  * holdmonsters: Mark all close monsters as being held.
  */
 

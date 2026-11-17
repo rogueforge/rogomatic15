@@ -80,6 +80,9 @@ extern int doublehasted;	/* True if double hasted (3.6 only) */
 extern int droppedscare;	/* Number of scare mon. on this level */
 extern int threwjunk;		/* What junk we just threw looks like, or 0 */
 extern char vorpalized[];	/* PC Rogue: the weapon we vorpalized */
+extern char silentread[];	/* PC Rogue: unknown scroll read, not yet named */
+extern int readbeside;		/* ...and how many monsters were beside us then */
+extern int readnear;		/* ...and how many within two squares */
 extern int emacs;		/* True if in emacs mode */
 extern int exploredlevel;	/* We completely explored this level */
 extern int floating;		/* True if we are levitating */

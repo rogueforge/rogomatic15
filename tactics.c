@@ -43,7 +43,12 @@ handlearmor ()
 
   if (obj == NONE) return (0);
 
-  if (Level > (version < RV42A ? 8 : 7) && Level < 19 && 
+  /*
+   * PC Rogue has no rust trap, and an aquator takes one point a hit; its
+   * trolls, on levels 12-18, take a hero in second best armor apart.
+   */
+  if (version != RV55A &&
+      Level > (version < RV42A ? 8 : 7) && Level < 19 && 
       wearing ("maintain armor") == NONE &&
       willrust (obj) &&
       itemis (obj, KNOWN))

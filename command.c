@@ -221,6 +221,13 @@ char *cmd;
 		if (!packslot (lastobj)) break;
 		usemsg ("Reading", lastobj);
 		strncpy (lastname, inven[lastobj].str, 63);
+		/*
+		 * PC Rogue: what an unknown scroll that says nothing did, we
+		 * see by the squares beside us, which we see unless blind.
+		 */
+		if (version == RV55A && !itemis (lastobj, KNOWN) && !blinded)
+		{ strncpy (silentread, lastname, 63); silentread[63] = '\0';
+		  readbeside = monstersbeside (); readnear = monstersnear (2); }
 		useobj (rscroll, inven[lastobj].str);
 		removeinv (lastobj);
 		break;

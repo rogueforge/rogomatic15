@@ -173,6 +173,9 @@ int   doublehasted = 0; 	/* True if double hasted (Rogue 3.6) */
 int   droppedscare = 0;		/* True if we dropped 'scare' on this level */
 int   threwjunk = 0;		/* What junk we just threw looks like, or 0 */
 char  vorpalized[64] = "";	/* PC Rogue: the weapon we vorpalized */
+char  silentread[64] = "";	/* PC Rogue: unknown scroll read, not yet named */
+int   readbeside = 0;		/* ...and how many monsters were beside us then */
+int   readnear = 0;		/* ...and how many within two squares */
 int   emacs = 0;		/* True ==> format output for Emacs */
 int   exploredlevel = 0;	/* We completely explored this level */
 int   floating = 0;		/* True if we are levitating */

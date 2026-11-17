@@ -1142,6 +1142,8 @@ stuff s;
 char *objname;
 { register int i;
 
+  if (s == rscroll) silentread[0] = '\0';	/* the scroll said what it was */
+
   /* Use streq so `tan' and `tangerine' are different. */
   if (*lastname && *objname && !streq (objname, lastname))
   { infername (s, 1, lastname, objname);

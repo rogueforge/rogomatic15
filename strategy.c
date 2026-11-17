@@ -39,6 +39,23 @@ int   strategize ()
 
   threwjunk = 0;		/* What we threw away last time has come down */
 
+  /*
+   * PC Rogue: a scroll of hold monster says nothing, nor does create
+   * monster when it can put a monster on a free square beside us (with
+   * none free it says "a faint cry of anguish").  Teleportation moves us,
+   * and we infer it from that.  So an unknown scroll read with no word,
+   * and no monster more beside us, was hold monster (unless what it made
+   * is invisible).  With one more beside us it was create monster, if
+   * none was near enough to walk up meanwhile; if one was, we cannot tell,
+   * and try another of its kind some other time.
+   */
+  if (version == RV55A && *silentread)
+  { if (!streq (lastname, silentread)) ;
+    else if (monstersbeside () <= readbeside) infer (rscroll, "hold monster");
+    else if (readnear == 0) infer (rscroll, "create monster");
+    silentread[0] = '\0';
+  }
+
   /* Clear any messages we printed last turn */
   if (msgonscreen) { at (0,0); clrtoeol (); msgonscreen = 0; at (row,col); }
 
@@ -934,6 +951,7 @@ int adj;		/* How many attackers are there? */
   { beingheld = 0;
     return (reads (obj));
   }
+
 
   /* 
    * The better part of valor...
