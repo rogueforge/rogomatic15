@@ -204,6 +204,9 @@ int obj;
 removering (obj)
 int obj;
 {
+  /* A cursed ring will not come off: Rogue says so, and a turn goes by */
+  if (itemis (obj, CURSED)) return (0);
+
   if (leftring != NONE && rightring != NONE && leftring == obj)
   { command (T_HANDLING, "Rl"); return (1); }
 

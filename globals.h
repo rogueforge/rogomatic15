@@ -67,6 +67,9 @@ extern int currentarmor;	/* Index of our armor */
 extern int currentweapon;	/* Index of our weapon */
 extern int cursedarmor;		/* True if armor is cursed */
 extern int cursedweapon;	/* True if weapon if cursed */
+extern int cursedleft;		/* True if the ring on our left hand is */
+extern int cursedright;		/* ...or the one on our right hand */
+extern int lasthand;		/* Hand we last tried to take a ring off */
 extern int darkdir;		/* Direction of arrow in dark room */
 extern int darkturns;		/* # arrows left to fire in dark room */
 extern int debugging;		/* Debugging options in effect */

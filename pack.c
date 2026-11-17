@@ -496,6 +496,8 @@ char *msgstart, *msgend;
   /* Set cursed attribute for weapon and armor */
   if (cursedarmor && ipos == currentarmor) remember (ipos, CURSED);
   if (cursedweapon && ipos == currentweapon) remember (ipos, CURSED);
+  if (cursedleft && ipos == leftring) remember (ipos, CURSED);
+  if (cursedright && ipos == rightring) remember (ipos, CURSED);
 
   /* Keep track of whether we are wielding a trap arrow */
   if (ipos == currentweapon) usingarrow = (what == missile);

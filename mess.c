@@ -663,6 +663,8 @@ register char *mess, *mend;
       { infer (rscroll, "remove curse");
 	if (cursedarmor)  {forget (currentarmor, CURSED);  cursedarmor=0;}
 	if (cursedweapon) {forget (currentweapon, CURSED); cursedweapon=0;}
+	if (cursedleft)   {forget (leftring, CURSED);      cursedleft=0;}
+	if (cursedright)  {forget (rightring, CURSED);     cursedright=0;}
         newarmor = newweapon = 1; }
       /* PC Rogue's scroll of vorpalize weapon, and a second one */
       else if (version == RV55A && MATCH("your * gives off a flash"))
@@ -1109,6 +1111,12 @@ curseditem ()
     /* Is it our weapon (may be wielding a hitter or a bogus magic arrow)? */
     else if (inven[lastdrop].type==hitter || inven[lastdrop].type==missile)
     { currentweapon = lastdrop; cursedweapon = 1; return; }
+
+    /* A ring we could not take off is still on its hand */
+    else if (inven[lastdrop].type == ring && lasthand == 'l')
+    { leftring = lastdrop; cursedleft = 1; return; }
+    else if (inven[lastdrop].type == ring && lasthand == 'r')
+    { rightring = lastdrop; cursedright = 1; return; }
   }
 
   /* Dont know what was cursed, so assume the worst */

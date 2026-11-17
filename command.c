@@ -265,6 +265,7 @@ char *cmd;
 		else if (commandarg (cmd, 2) == 'r')	rightring = obj;
 		else if (leftring == NONE)		leftring = obj;
 		else					rightring = obj;
+		if (obj == leftring) cursedleft = 0; else cursedright = 0;
 
 		/* Check for putting on see invisible */
 		if (streq (inven[obj].str, "see invisible"))
@@ -277,13 +278,13 @@ char *cmd;
 		break;
 
     case 'R':	if (commandarg (cmd, 1) == 'l')
-		{ lastdrop = leftring; leftring = NONE; }
+		{ lastdrop = leftring; leftring = NONE; lasthand = 'l'; }
 		else if (commandarg (cmd, 1) == 'r')
-		{ lastdrop = rightring; rightring = NONE; }
+		{ lastdrop = rightring; rightring = NONE; lasthand = 'r'; }
 		else if (leftring != NONE)
-		{ lastdrop = leftring; leftring = NONE; }
+		{ lastdrop = leftring; leftring = NONE; lasthand = 'l'; }
 		else
-		{ lastdrop = rightring; rightring = NONE; }
+		{ lastdrop = rightring; rightring = NONE; lasthand = 'r'; }
 
 		usemsg ("Taking off", lastdrop);
 
