@@ -304,11 +304,19 @@ int i;
       class = 0;
 
     else
-      class = (havefood (3) ? 1000 : 0) + 
-              (Level > 12 ? 150 : 
+    { class = (havefood (3) ? 1000 : 0) +
+              (Level > 12 ? 150 :
                Str > 2000 ? 700 :
                Str > 1600 ? Str - 1200 :
                             100);
+
+      /* Worn against an ant or a rattlesnake in sight, as battlestations
+       * puts it on: else we took it off again at once, and put it on, for
+       * 149,000 commands in Rogue 3.6 (seed 820584) */
+      if (class <= 1000 &&
+          (seemonster ("giant ant") || seemonster ("rattlesnake")))
+        class += 1000;
+    }
   }
 
   /* A ring of searching */

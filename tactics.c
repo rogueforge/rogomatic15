@@ -534,6 +534,7 @@ register int running; /* True ==> dont do anything fancy */
     if (Level > (GOODGAME-2) && !replaying && !logging) toggleecho ();
 
     /* Send the DOWN command and return */
+    leavenote ();				/* RGMFIGHT, for study */
     command (T_MOVING, ">");
     return (1);
   }
@@ -722,8 +723,10 @@ restup ()
   { display ("Oh wow man, I'm contemplating my navel!");
     command (T_RESTING, "100s"); return (1); }  
 
-  /* If we are well, return */
-  if (Hp >= max (8, percent (Hpmax, between (Explev*10+k_rest-50, 40, 80))))
+  /* If we are well, return.  On levels 1-3 rest to 90%: one blow there
+   * (a hobgoblin's 1d8) is most of what we have */
+  if (Level <= 3 ? Hp >= percent (Hpmax, 90) :
+      Hp >= max (8, percent (Hpmax, between (Explev*10+k_rest-50, 40, 80))))
   { unrest ();  return (0); }
 
   /*

@@ -117,6 +117,10 @@ int level;
 
   if (!nohalf && level >= nextshow)
   { if (nextshow == 1)
-    { nextshow = 9999; animate (titlepage); }
+    { nextshow = 9999; animate (titlepage);
+      /* PC Rogue no longer clears the whole screen for a new level, so
+         nothing else would wipe the show off it */
+      if (version == RV55A) redrawscreen ();
+    }
   }
 }

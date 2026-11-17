@@ -54,8 +54,26 @@ terpmes ()
 { char mess[128];
   register char *m, *mend, *s = screen[0], *t;
 
+  /* PC Rogue shows a repeat count at column 75 (and nothing else there) */
+  if (version == RV55A)
+  { for (t = s; t < s + 75 && *t == ' '; t++) ;
+    if (t == s + 75) return;
+  }
+
+  /*
+   * So for PC Rogue the message ends at column 74, before the count, or
+   * before a " More " or " Cont " that is still on the line.
+   */
+  t = s + 79;
+  if (version == RV55A)
+  { t = s + 74;
+    for (m = s; m + 6 <= s + 80; m++)
+      if (strncmp (m, " More ", 6) == 0 || strncmp (m, " Cont ", 6) == 0)
+      { t = m; break; }
+  }
+
   /* Set 't' to the tail of the message, skip backward over blank & dot */  
-  for (t=s+79; t>=s && (*t==' ' || *t=='.'); t--) ; /* Find last non-blank */
+  for (; t>=s && (*t==' ' || *t=='.'); t--) ; /* Find last non-blank */
   t++;						/* t -> beyond string */
   
   /* 
@@ -75,6 +93,88 @@ terpmes ()
   }
 }
 
+/*
+ * pcwords: PC Rogue says some things in other words than the Rogues
+ * the rules in parsemsg were written for.  Give back the message in the
+ * words of Rogue 5.3 (in a buffer of our own), or the message itself.
+ */
+
+static char *pcsays[][2] = {
+  { "you are frozen by a blast of frost", "you are frozen" },	/* I */
+  { "the frost whizzes by you", "the ice monster misses" },	/* I */
+  { "you feel stronger", "you feel stronger, now" },		/* potions */
+  { "you feel warm all over", "hey, this tastes great" },
+  { "you feel very sick", "you feel very sick now" },
+  { "you have a strange feeling", "you begin to sense the presence of monsters" },
+  { "you have a strange feeling for a moment",
+    "you sense the presence of magic on this level" },
+  { "your armor glows faintly", "your armor glows silver for a moment" },
+  { "somebody is watching over you",				/* scrolls */
+    "you feel as if somebody is watching over you" },
+  { "you hear a humming noise", "you hear a high pitched humming noise" },
+  { "you hear a growling noise close by", "your nose tingles" },
+  { "there is nothing on it to read", "nothing to read" },
+  { "it hit you", "it hit" },				/* the hero blind */
+  { "it misses you", "it misses" },
+  { "a mist envelops you and you fall asleep",			/* traps */
+    "a strange white mist envelops you and you fall asleep" },
+  { "a dart just hit you in the shoulder",
+    "a small dart just hit you in the shoulder" },
+  { "a dart whizzes by your ear and vanishes",
+    "a small dart whizzes by your ear and vanishes" },
+  { "the room is lit by a shimmering blue light", "the room is lit" },
+  { "the missle vanishes with a puff of smoke", "missle vanishes" },
+  { "that's already in use", "in use" },			/* refusals */
+  { "you can't put that on your finger", "not a ring" },
+  { "you already have a ring on each hand", "wearing two" },
+  { "yuk! why would you want to drink that?", "that's undrinkable" },
+  { "ugh, you would get ill if you ate that", "that's inedible!" },
+  { "the scroll vanishes", "as you read the scroll, it vanishes" }, /* echo */
+  { "you are starting to get hungry", "getting hungry" },
+  { "you faint from lack of food", "you faint" },
+  { "you feel a bite in your leg", "a bite has weakened you" },	/* R */
+  { "a bite momentarily weakens you", "bite has no effect" },
+  { "left hand or right hand?", "left or right ring?" },
+  { NULL, NULL }
+};
+
+/* and some that no Rogue before it said, and we need not hear */
+static char *pcquiet[] = {
+  "the slime divides", "ick!", "ok, i'll be brief", "and achieve the rank of *",
+  "you are damaged by the fall", "you feel bloated and fall asleep", NULL
+};
+
+char *pcwords (mess)
+char *mess;
+{ static char buf[128];
+  int i, len = strlen (mess);
+
+  for (i = 0; pcsays[i][0] != NULL; i++)
+    if (streq (mess, pcsays[i][0])) break;
+
+  if (pcsays[i][0] != NULL) strcpy (buf, pcsays[i][1]);
+  else if (stlmatch (mess, "your armor weakens, oh my!"))	/* aquator */
+    strcpy (buf, "your armor weakens");
+  else if (stlmatch (mess, "your ") && len > 16 && len < 100 &&
+           streq (mess + len - 11, " glows blue"))	/* enchant weapon */
+    sprintf (buf, "%s for a moment", mess);
+  else if (stlmatch (mess, "you found "))		/* a trap, or gold */
+    strcpy (buf, mess + 10);
+  else if (stlmatch (mess, "you are now wearing "))	/* armor */
+    strcpy (buf, mess + 12);
+  else if (stlmatch (mess, "you used to be wearing ") && len < 100)
+    sprintf (buf, "was %s", mess + 15);
+  else if (stlmatch (mess, "you are hit by the ") && len < 100) /* a bolt */
+    sprintf (buf, "the %s hits", mess + 19);
+  else
+  { for (i = 0; pcquiet[i] != NULL; i++)
+      if (smatch (mess, pcquiet[i], result)) return (NULL);
+    return (mess);
+  }
+
+  return (buf);
+}
+
 /* 
  * parsemsg: Parse a single message, and if necessary set variables
  * or call functions.
@@ -87,6 +187,12 @@ register char *mess, *mend;
 
   echoit = 1;
 
+  /* PC Rogue says some things in other words: use those of Rogue 5.3 */
+  if (version == RV55A)
+  { if ((mess = pcwords (mess)) == NULL) { echoit = 0; return; }
+    mend = mess + strlen (mess);
+  }
+
   /*
    * From Rogue 5.3 on, the thing an identify scroll is read on is named
    * without its letter, "a ring of stealth(garnet)", and we went on
@@ -98,7 +204,9 @@ register char *mess, *mend;
    */
   if (idpending)
   { static char ask[] = "identify what? (* for list): ";
-    char *a = stlmatch (mess, ask) ? mess + sizeof (ask) - 1 : mess;
+    static char pcask[] = "identify? (* for list): ";	/* PC Rogue, brief */
+    char *a = stlmatch (mess, ask) ? mess + sizeof (ask) - 1 :
+              stlmatch (mess, pcask) ? mess + sizeof (pcask) - 1 : mess;
     if (version >= RV53A && mend - a < sizeof (idbuf) - 4 &&
         (ISDIGIT (*a) || *a == '+' || *a == '-' ||
          stlmatch (a, "a ") || stlmatch (a, "an ")))
@@ -111,7 +219,18 @@ register char *mess, *mend;
 
   /*----------------Take action based on type of message-------------*/
 
-  if (MATCH("was wearing *")) ;
+  /*
+   * PC Rogue, brief, asks for an item as "Wield? (* for list): " and says
+   * "Range is 'a' to 'e'" of a key that is no letter of the pack.
+   */
+  if (version == RV55A && MATCH("*? (* for list)*"))
+  { echoit = 0;
+    if (stlmatch (mess, "wield?")) wieldreply ();
+    else if (stlmatch (mess, "drop?")) dropreply ();
+  }
+  else if (version == RV55A && MATCH("range is *")) echoit = 0;
+
+  else if (MATCH("was wearing *")) ;
 
   /*
    * From Rogue 4.22 on, what we wield or put on is named with its letter,
@@ -120,7 +239,10 @@ register char *mess, *mend;
    * one out, until the look at the whole pack that wielding asks for.
    * We know already what we wield or put on, from our own command.
    */
-  else if (MATCH("wielding *") || MATCH("* hand) (*)")) echoit=0;
+  else if (MATCH("wielding *") || MATCH("* hand) (*)") ||
+           (version == RV55A &&			/* PC Rogue */
+            (MATCH("now wielding *") || MATCH("you are now wielding *"))))
+    echoit=0;
 
   /* Message indicates we picked up a new item */
   else if (mend - mess >= 3 && mend[-1]==')' && mend[-3]=='(')
@@ -221,7 +343,8 @@ register char *mess, *mend;
 
     case 'f': 
       if (MATCH("flame *")) ;
-      else if (MATCH("far out!  everything is all cosmic again")) blinded=0;
+      else if (MATCH("far out!  everything is all cosmic again"))
+      { blinded=0; cosmic=1; }		/* Still tripping, see "veil" below */
       else unknown++;
       break;
 
@@ -374,6 +497,11 @@ register char *mess, *mend;
       else if (MATCH("the * misses it")) {echoit=0; msmiss ("it");}
       else if (MATCH("the * hits the *")) {echoit=0; mshit (res2);}
       else if (MATCH("the * misses the *")) {echoit=0; msmiss (res2);}
+      /* PC Rogue, brief: "The kestral hit you", "The emu misses you" */
+      else if (version == RV55A && MATCH("the * hit you"))
+      { washit (res1); gushed=0; echoit=0; }
+      else if (version == RV55A && MATCH("the * misses you"))
+      { wasmissed (res1); echoit=0; }
       else if (MATCH("the * hit")) { washit (res1); gushed=0; echoit=0; }
       else if (MATCH("the * misses")) { wasmissed (res1); echoit=0; }
       else if (MATCH("the * appears confused")) ;
@@ -391,7 +519,9 @@ register char *mess, *mend;
       else if (MATCH("that's not a valid item"))
       { echoit = justreadid < 1; if (justreadid-- == 0) sendnow (" *");
         if (justreadid < -50) dwait (D_FATAL, "Caught in invalid item loop"); }
-      else if (MATCH("the veil of darkness lifts")) blinded=0;
+      /* A trip that ends while we are blind says nothing (5.3, 5.4): */
+      /* sight then says this only if it is over (seed 903456) */
+      else if (MATCH("the veil of darkness lifts")) { blinded=0; cosmic=0; }
       else if (MATCH("the scroll turns to dust*")) 
       { deletestuff (atrow, atcol); unset(SCAREM | STUFF); droppedscare--; }
       else if (MATCH("this potion tastes * dull")) infer (potion, "thirst quenching");
@@ -423,6 +553,13 @@ register char *mess, *mend;
     case 'w':
       if (MATCH("what do you want*")) echoit=0;
       else if (MATCH("wield what*")) { echoit=0; wieldreply(); }
+      /* PC Rogue asks "Which object do you want to wield?" and so on */
+      else if (version == RV55A && MATCH("which object do you want to wield*"))
+      { echoit=0; wieldreply(); }
+      else if (version == RV55A && MATCH("which object do you want to drop*"))
+      { echoit=0; dropreply(); }
+      else if (version == RV55A && MATCH("which object do you want*")) echoit=0;
+      else if (version == RV55A && MATCH("which direction*")) echoit=0;
       else if (MATCH("which monster*")) echoit=0;	/* See rampage */
       else if (MATCH("wielding a*")) echoit=0;
       else if (MATCH("wear what*")) echoit=0;
@@ -457,6 +594,11 @@ register char *mess, *mend;
 
     case 'y':
       if (MATCH("you hit*")) { echoit=0; didhit (); }
+      /* PC Rogue: "You have defeated the hobgoblin" */
+      else if (version == RV55A && MATCH("you have defeated the *"))
+      { echoit=0; killed(res1); }
+      else if (version == RV55A && MATCH("you have defeated it"))
+      { echoit=0; killed("it"); }
       else if (MATCH("you miss*")) { echoit=0; didmiss (); }
       /* Rogue 5.4, a blind hero searching: a secret door, passage or trap */
       else if (MATCH("you found *")) ;
@@ -497,7 +639,8 @@ register char *mess, *mend;
       else if (MATCH("you float gently to the ground")) floating=0;
       else if (MATCH("you feel yourself moving much faster"))
       { infer (potion, "haste self");
-        if (fainted) fainted = 0; else hasted = 1; }
+        /* PC Rogue's haste gives no moves: monsters move as often */
+        if (fainted) fainted = 0; else if (version != RV55A) hasted = 1; }
       else if (MATCH("you feel yourself slowing down")) 
       { hasted = 0; doublehasted = 0; }
       /*
@@ -521,6 +664,12 @@ register char *mess, *mend;
 	if (cursedarmor)  {forget (currentarmor, CURSED);  cursedarmor=0;}
 	if (cursedweapon) {forget (currentweapon, CURSED); cursedweapon=0;}
         newarmor = newweapon = 1; }
+      /* PC Rogue's scroll of vorpalize weapon, and a second one */
+      else if (version == RV55A && MATCH("your * gives off a flash"))
+      { char functionchar ();
+        if (functionchar (lastcmd) == 'r') infer (rscroll, "vorpalize weapon"); }
+      else if (version == RV55A && MATCH("your * vanishes in a puff of smoke"))
+      { infer (rscroll, "vorpalize weapon"); usesynch = 0; }
       else if (MATCH("your armor weakens"))
       { if (currentarmor != NONE) inven[currentarmor].phit--;
         if (gushed) { gushed=0; nametrap (WATERAP,HERE); } }
@@ -535,7 +684,15 @@ register char *mess, *mend;
       { infer (rscroll, "enchant weapon"); plusweapon (); newweapon = 1; }
       else if (MATCH("you hear a high pitched humming noise")) 
       { infer (rscroll, "aggravate monsters"); wakemonster (9); aggravated = 1; }
-      else if (MATCH("you hear maniacal laughter*")) infer (rscroll, "scare monster");
+      /* PC Rogue laughs too at vorpalize weapon read with no weapon */
+      else if (MATCH("you hear maniacal laughter*"))
+      { if (version != RV55A ||
+            currentweapon != NONE &&
+            (inven[currentweapon].type == hitter ||
+             inven[currentweapon].type == thrower ||
+             inven[currentweapon].type == missile))
+          infer (rscroll, "scare monster");
+      }
       else if (MATCH("you hear a faint cry*")) infer (rscroll, "create monster");
       else if (MATCH("you fall asleep")) infer (rscroll, "sleep");
       else if (MATCH("you have been granted the boon of genocide"))
@@ -710,7 +867,7 @@ readident (name)
 char *name;
 { int obj; char id = '*';	/* Default is "* for list" */
 
-  if (!replaying && version < RV53A &&
+  if (!replaying && (version < RV53A || version == RV55A) &&
       (nextid < LETTER (0) || nextid > LETTER (invcount))) 
   { dwait (D_FATAL, "Readident: nextid %d, afterid %d, invcount %d.",
            nextid, afterid, invcount); }
@@ -751,6 +908,32 @@ char *name;
       sendnow (" %c", nextid);		/* Identify it */
     send ("I%c", afterid);		/* Generate a message about it */
     knowident = identifying = 1;	/* Set variables */
+  }
+  /*
+   * PC Rogue has the one identify scroll of Rogue 5.2, and its letters
+   * roll as there, so it is the one we chose before we read it; but it
+   * names it as 5.3 does, without its letter.  Our ';' is no letter
+   * either, and Rogue says so: answer that, and then give the letter.
+   */
+  else if (version == RV55A)
+  { if (!replaying)
+    { char *r;
+
+      waitfor (" More ");		/* "Range is 'a' to 'f'" of our ';' */
+      /* If our pack has drifted, Rogue's range is the one to trust */
+      if ((r = strstr (screen[0], "to '")) != NULL && r[4] >= 'a' &&
+          (nextid < 'a' || nextid > r[4]))
+        nextid = 'a';
+      sendnow (" %c;", nextid);
+    }
+    else
+      sendnow (" %c", nextid);
+    usesynch = 0; justreadid = 1;
+    if (nextid >= LETTER (0) && nextid < LETTER (invcount))
+    { idpending = nextid;
+      idtype = inven[OBJECT (nextid)].type;
+      strcpy (idname, inven[OBJECT (nextid)].str ? inven[OBJECT (nextid)].str : "");
+    }
   }
   else				/* Rogue 5.3 */
   { if (streq (name, "identify scroll"))
@@ -800,6 +983,7 @@ char *name;
 
 int dropreply ()
 {
+  if (version == RV55A && !dropid) return;	/* Answered already (PC Rogue) */
   if (!replaying &&
       (dropid < LETTER (0) || dropid > LETTER (invcount)))
   { dwait (D_FATAL, "Dropreply: dropid %d, invcount %d.",
@@ -808,7 +992,7 @@ int dropreply ()
   /* nextid and afterid are not setup during replay. */
   if (!replaying)
   {
-    waitfor ("--More--");
+    waitfor (version == RV55A ? " More " : "--More--");	/* our ';' was no item */
     sendnow(" ");
     waitfor ("(* for list):");
     sendnow ("%c;", dropid);          /* Drop it */
@@ -816,6 +1000,7 @@ int dropreply ()
 
   setrc (STUFF | USELESS, atrow, atcol);
   deleteinv (OBJECT (dropid));
+  if (version == RV55A) dropid = 0;
 }
 
 /*
@@ -825,6 +1010,7 @@ int dropreply ()
 int wieldreply ()
 {
   int neww = wieldid;
+  if (version == RV55A && !wieldid) return;	/* Answered already (PC Rogue) */
   usemsg ("About to wield", OBJECT(neww));
 
   if (!replaying &&
@@ -834,11 +1020,12 @@ int wieldreply ()
 
   if (!replaying)
   {
-    waitfor ("--More--");
+    waitfor (version == RV55A ? " More " : "--More--");	/* our ';' was no item */
     sendnow(" ");
     waitfor ("(* for list):");
     sendnow ("%c;", wieldid);          /* Wield it */
   }
+  if (version == RV55A) wieldid = 0;
 
   if (currentweapon != NONE)
     forget (currentweapon, INUSE);
@@ -1233,6 +1420,10 @@ int hitormiss;
     }
     else
     { if (version < RV52B && streq (monster, "invisible stalker") &&
+          ! seemonster (monster))
+	beingstalked = INVHIT;
+      /* PC Rogue names the phantom it says nothing of on the map */
+      if (version == RV55A && streq (monster, "phantom") && hitormiss &&
           ! seemonster (monster))
 	beingstalked = INVHIT;
       return (findmonster (monster));

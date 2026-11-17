@@ -145,7 +145,7 @@ register int pos;
 { register char *savebuf;
   register int i;
 
-  if (version >= RV53A) return;
+  if (version >= RV53A && version != RV55A) return;
 
   if (pos < currentarmor) currentarmor--;
   else if (pos == currentarmor) currentarmor = NONE;
@@ -178,7 +178,7 @@ register int pos;
 { register char *savebuf;
   register int i;
 
-  if (version >= RV53A) return;
+  if (version >= RV53A && version != RV55A) return;
 
   if (invcount >= MAXINV)
   {
@@ -230,7 +230,7 @@ doresetinv ()
   invcount = objcount = urocnt = 0;
   currentarmor = currentweapon = leftring = rightring = NONE;
   
-  if (version >= RV53A) invcount = MAXINV;
+  if (version >= RV53A && version != RV55A) invcount = MAXINV;
 }
 
 /*
@@ -451,7 +451,7 @@ char *msgstart, *msgend;
 
   /* New item, in older Rogues, open up a spot in the pack */
   else
-  { if (version < RV53A) rollpackdown (ipos);		
+  { if (version < RV53A || version == RV55A) rollpackdown (ipos);		
 
     inven[ipos].type = what;
     inven[ipos].count = n;

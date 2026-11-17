@@ -95,6 +95,15 @@ char *argv[];
            "jump", "step", "nopassgo", "inven=slow", "seefloor",
            "file=" ROGUESAVE);
 
+  /*
+   * Another Rogue may take other options: rgmloop gives PC Rogue's in
+   * RGMROGUEOPTS, where "terse" is a 40-column screen that doubles food use.
+   */
+  { char *getenv (), *p = getenv ("RGMROGUEOPTS");
+    if (p != NULL && strlen (roguename) + strlen (p) < 200)
+      sprintf (ropts, "name=%s,%s,%s", roguename, p, "file=" ROGUESAVE);
+  }
+
   if (score)  { dumpscore (argc==1 ? argv[0] : DEFVER); exit (0); }
   if (replay) { replaylog (argc==1 ? argv[0] : ROGUELOG, options); exit (0); }
 

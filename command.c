@@ -24,20 +24,23 @@ int   d;
 /* Move in direction 'd' until we find something */
 fmove (d)
 int   d;
-{ if (version < RV53A)	command (T_MOVING, "f%c", keydir[d]);
+{ if (version < RV53A || version == RV55A) command (T_MOVING, "f%c", keydir[d]);
   else			command (T_MOVING, "%c", ctrl (keydir[d]));
 }
 
 /* Move 'count' squares in direction 'd', with time use mode 'mode' */
 rmove (count, d, mode)
 int   count, d, mode;
-{ command (mode, "%d%c", count, keydir[d]);
+{ if (version == RV55A && count == 1)	/* PC Rogue shows a count at the top right */
+    command (mode, "%c", keydir[d]);
+  else
+    command (mode, "%d%c", count, keydir[d]);
 }
 
 /* Move one square in direction 'd' without picking anything up */
 mmove (d, mode)
 int   d, mode;
-{ command (mode, "m%c", keydir[d]);
+{ command (mode, version == RV55A ? "g%c" : "m%c", keydir[d]);
 }
 
 /*

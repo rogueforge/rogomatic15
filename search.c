@@ -54,7 +54,10 @@ static int sleepingeye (r, c)
 int r, c;
 { register int m;
 
-  if (version >= RV42A || !onrc (MONSTER, r, c) || attempt > 1) return (0);
+  { extern int stuckeyes;		/* Stuck for good: see unstick */
+    if (version >= RV42A || !onrc (MONSTER, r, c) || attempt > 1 || stuckeyes)
+      return (0);
+  }
 
   for (m = 0; m < mlistlen; m++)
     if (mlist[m].mrow == r && mlist[m].mcol == c)

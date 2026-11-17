@@ -529,6 +529,99 @@ aftermelee ()
  *      to than simply hacking at him with our weapon?
  */
 
+/*
+ * Fight and level notes, for study: with RGMFIGHT set, and gathered by
+ * rgmloop into fights.csv and levels.csv (from the strategy experiments
+ * of November 2026).  fightnote keeps how we stood when the present
+ * fight began and how we stand now, written to "fight.dbg" as we exit,
+ * so that the fights we die in can be looked at; a fight is a run of
+ * calls with no gap of 8 turns.  levelnote keeps the turn, experience,
+ * hit points, armour and what we left behind as we first reach each
+ * level, written to "levels.dbg".
+ */
+
+extern char *getenv ();
+static char fnfirst[160], fnlast[160];
+static char lnbuf[1600];
+static char lnleft[80] = "-:-:-::";
+
+static void fnwrite ()
+{ FILE *f = fopen ("fight.dbg", "w");
+  if (f != NULL) { fprintf (f, "%s,%s\n", fnfirst, fnlast); fclose (f); }
+}
+
+static void lnwrite ()
+{ FILE *f = fopen ("levels.dbg", "w");
+  if (f != NULL) { fprintf (f, "%s\n", lnbuf); fclose (f); }
+}
+
+static int fncount (otype, name)
+int otype; char *name;
+{ register int i, n = 0;
+  for (i=0; i<invcount; ++i)
+    if (inven[i].count && inven[i].type == otype &&
+        (*name == 0 || streq (inven[i].str, name)))
+      n += inven[i].count;
+  return (n);
+}
+
+/* levelnote: on reaching a level (from terpbot) */
+void levelnote ()
+{ static int enabled = -1, deepest = 0;
+  int n = strlen (lnbuf);
+
+  if (enabled < 0)
+  { enabled = (getenv ("RGMFIGHT") != NULL);
+    if (enabled) atexit (lnwrite);
+  }
+  if (!enabled || Level <= deepest || n > 1500) return;
+  deepest = Level;
+  snprintf (lnbuf + n, sizeof (lnbuf) - n, "%d:%d:%d:%d:%d:%d:%s ",
+            Level, turns, Explev, Exp, Hpmax, Ac, lnleft);
+  strcpy (lnleft, "-:-:-::");
+}
+
+/* leavenote: as we take the stairs, what we know of and leave behind */
+void leavenote ()
+{ register int i;
+  char *e;
+  extern int levelmap[];
+  int rooms = 0;
+
+  for (i = 0; i < 9; i++) if (levelmap[i] & 02) rooms++;	/* HASROOM */
+  sprintf (lnleft, "%d:%d:%d:", slistlen, mlistlen, rooms);
+  e = lnleft + strlen (lnleft);
+  for (i = 0; i < mlistlen && i < 8; i++)
+  { *e++ = mlist[i].chr; *e++ = '0' + mlist[i].q; }
+  *e++ = ':';
+  for (i = 0; i < slistlen && i < 12; i++)
+    *e++ = 'a' + (int) slist[i].what;
+  *e = 0;
+}
+
+static void fightnote (monster, danger, mdist, adj)
+char *monster; int danger, mdist, adj;
+{ static int enabled = -1, lastturn = -100;
+
+  if (enabled < 0)
+  { enabled = (getenv ("RGMFIGHT") != NULL);
+    if (enabled) atexit (fnwrite);
+  }
+  if (!enabled) return;
+  snprintf (fnlast, sizeof (fnlast),
+           "%.12s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.20s",
+           monster, Level, turns, Hp, Hpmax, Explev, Ac, danger, mdist, adj,
+           fncount (potion, "healing") + fncount (potion, "extra healing"),
+           fncount (rscroll, "teleportation"),
+           fncount (rscroll, "scare monster"),
+           havewand ("") != NONE, unknown (potion) != NONE,
+           unknown (rscroll) != NONE, unknown (wand) != NONE, ammo,
+           stairrow != NONE, on (STAIRS) != 0,
+           havewand ("") != NONE ? inven[havewand ("")].str : "");
+  if (turns - lastturn > 8) strcpy (fnfirst, fnlast);
+  lastturn = turns;
+}
+
 # define die_in(n)	(Hp/n < danger*50/(100-k_run))
 # define live_for(n)	(! die_in(n))
 
@@ -544,6 +637,8 @@ int adj;		/* How many attackers are there? */
 { int obj, turns;
   static int stepback = 0;
   static int scaremcount = 0;
+
+  fightnote (monster, danger, mdist, adj);	/* RGMFIGHT, for study */
 
   /* Ascertain whether we have a clear path to this monster */
   if (mdir != NONE && !checkcango (mdir, mdist))
@@ -752,7 +847,8 @@ int adj;		/* How many attackers are there? */
    * Haste ourselves?
    */
    
-  if (!hasted && version > RV36A && (turns > 0 || live_for (1)) &&
+  if (!hasted && version > RV36A && version != RV55A &&	/* PC: no use */
+      (turns > 0 || live_for (1)) &&
       die_in (2) && (obj = havenamed (potion, "haste self")) != NONE &&
       quaff (obj))
     return (1);
@@ -1385,6 +1481,10 @@ static char  stkm[STUCKWIN];
 static long  stks[STUCKWIN];
 static long  stkn = 0;
 static long  stucklatch = 0;
+int          stuckwide = 0;	/* Stuck: give monsters no wide berth */
+int          stuckeyes = 0;	/* Stuck long: a sleeping eye may be hit */
+static long  widesince = 0;	/* stkn when stuckwide began */
+static long  latchedat = 0;	/* stkn when we found we were stuck */
 
 /* What we hold and where we stand in the game, without what we found */
 static long stuckhold ()
@@ -1429,21 +1529,68 @@ unstick ()
   if (stucklatch == 0)
   { if (!stuck ()) return (0);
     stucklatch = stuckhold ();
+    latchedat = stkn;
+    stucknotefile ();
   }
 
   /* Something has changed: back to our usual ways */
   if (stuckhold () != stucklatch)
-  { stucklatch = 0; return (0); }
+  { stucklatch = 0; stuckwide = stuckeyes = 0; return (0); }
+
+  /*
+   * Hungry, with food: dinnertime, which comes after us, first.  Making
+   * back and forth for a sleeper behind a sleeping eye, a hero of Rogue
+   * 3.6 with three rations fainted for 80,000 commands (seed 818011).
+   */
+  if (larder > 0 && hungry ())
+    return (0);
 
   display ("Stuck, leaving...");
 
-  new_stairs = 1;
-  if (godownstairs (RUNNING))
+  /* The stairs, or a sleeper on them, for a while: then on, below */
+  if (stkn - latchedat <= STUCKWIN)
+  { new_stairs = 1;
+    if (godownstairs (RUNNING))
+      return (1);
+
+    if (makemove (ATTACKSLEEP, genericinit, sleepvalue, REUSE))
+      return (1);
+  }
+
+  /*
+   * Nowhere to make for: go on as usual, but through the wide berth we
+   * give monsters (avoidmonsters), until something changes.  Three
+   * sleepers just inside the door to the only way on held a hero of
+   * Rogue 3.6 back and forth for 50,000 commands (seed 807733).
+   */
+  if (!stuckwide) widesince = stkn;
+  stuckwide = 1;
+
+  /*
+   * Still stuck after that: then a sleeping eye is what holds us, in
+   * the only door on, as in seed 808581 of Rogue 3.6.  Struck, it may
+   * hold us for good, but mostly one blow kills it; staying is sure.
+   */
+  if (stkn - widesince > STUCKWIN && !stuckeyes)
+  { stuckeyes = 1;
+    if (makemove (ATTACKSLEEP, genericinit, sleepvalue, REEVAL))
+      return (1);
+  }
+  else if (stuckeyes && makemove (ATTACKSLEEP, genericinit, sleepvalue, REUSE))
     return (1);
 
-  if (makemove (ATTACKSLEEP, genericinit, sleepvalue, REUSE))
-    return (1);
-
-  stucklatch = 0;
   return (0);
+}
+
+/* stucknotefile: with RGMSTUCK naming a file, note each time we are stuck */
+stucknotefile ()
+{ char *p; FILE *fp; int i;
+
+  if ((p = getenv ("RGMSTUCK")) == NULL || (fp = fopen (p, "a")) == NULL)
+    return;
+  fprintf (fp, "stuck level %d at %d,%d turns %d gold %d exp %d squares:",
+           Level, atrow, atcol, turns, Gold, Exp);
+  for (i = 0; i < STUCKWIN; i += 50) fprintf (fp, " %d,%d", stkr[i], stkc[i]);
+  fprintf (fp, "\n");
+  fclose (fp);
 }

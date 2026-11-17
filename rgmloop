@@ -160,6 +160,11 @@ class Game:
         env['HOME'] = self.dir
         if cfg.knobs:
             env['RGMKNOBS'] = cfg.knobs
+        # PC Rogue's options: its "terse" is a 40-column screen that
+        # doubles food use, and its item menus would cover the map
+        if cfg.version == '5.5':
+            env['RGMROGUEOPTS'] = ('fruit=apricot,noflush,noaskme,step,'
+                                   'nopassgo,menu=off')
         if cfg.check:
             env['ASAN_OPTIONS'] = ('detect_leaks=0:halt_on_error=1:log_path='
                                    + os.path.join(self.dir, 'memcheck'))
@@ -348,7 +353,8 @@ class Game:
                 not (level.isdigit() and int(level) >= 26):
             kind = 'starved'
             # Not bad luck if one level took several times the usual
-            most, where, total = busiest_level(os.path.join(self.dir, log))
+            most, where, total = busiest_level(os.path.join(self.dir, log),
+                                               self.cfg.version == '5.5')
             busiest = 'busiest_level %d: %d of %d commands\n' \
                       % (where, most, total)
             if most >= self.cfg.slow_level:
@@ -389,6 +395,17 @@ class Game:
                         % (self.seed, verdict, killer, level, score, secs,
                            self.cfg.rogue, self.cfg.max_turns,
                            'yes' if saved else 'no', busiest))
+        # The player's notes of each new level and of its last fight,
+        # written when RGMFIGHT is set (see fightnote in strategy.c)
+        for note, csv in (('levels.dbg', 'levels.csv'), ('fight.dbg', 'fights.csv')):
+            try:
+                with open(os.path.join(self.dir, note)) as f:
+                    text = f.read().strip()
+                with open(os.path.join(self.cfg.dir, csv), 'a') as f:
+                    f.write('%d,%s,%s,%s,%s\n'
+                            % (self.seed, killer, level, score, text))
+            except OSError:
+                pass
         shutil.rmtree(self.dir, ignore_errors=True)
         trim_logs(self.cfg.rgmdir)
         return dict(time=time.strftime('%Y-%m-%d %H:%M:%S'), seed=self.seed,
@@ -396,30 +413,74 @@ class Game:
                     score=score, seconds='%.0f' % secs, kept=kept)
 
 
-def busiest_level(path):
+def busiest_level(path, pc=False):
     """How many commands the busiest level of a logged game took, which
     level that was, and how many the whole game took.  Rogue clears the
     screen for a new level and draws the status line with its number;
-    it clears it for other things too, the tombstone for one."""
+    it clears it for other things too, the tombstone for one.  PC Rogue
+    clears only the map and redraws the level number alone, so for it
+    (pc) we follow the cursor and read the number off the status line."""
     try:
         with open(path, 'rb') as f:
             text = f.read()
     except OSError:
         return 0, 0, 0
     level, levels, total = 0, [[0, 0]], 0
+    status = [0, 0, bytearray(b' ' * 80)]
     for part in text.split(b'\nC: "')[1:]:
         # A space that clears a --More-- is no move of ours: a hero held
         # by a floating eye sends thousands until it starves
         if part.split(b'"', 1)[0].strip(b' ;'):
             levels[-1][1] += 1          # the command, then Rogue's answer
             total += 1
-        at = part.rfind(b'{ff}')
-        m = LEVEL.search(part, at) if at >= 0 else None
+        if pc:
+            statusrow(part.split(b'"\nR: ', 1)[-1], status)
+            m = LEVEL.search(bytes(status[2]))
+        else:
+            at = part.rfind(b'{ff}')
+            m = LEVEL.search(part, at) if at >= 0 else None
         if m and int(m.group(1)) != level:
             level = int(m.group(1))
             levels.append([level, 0])
     most, where = max((n, lev) for lev, n in levels)
     return most, where, total
+
+
+def statusrow(text, st):
+    """Follow the cursor through Rogue's answer as the log shows it, and
+    keep what is written on the status line (row 23) in st, which is
+    [row, column, the line]."""
+    i, n = 0, len(text)
+    while i < n:
+        if text[i:i + 1] == b'{':
+            j = text.find(b'}', i, i + 14)
+            if j > 0:
+                tok, i = text[i + 1:j], j + 1
+                if tok.startswith(b'cm(') and tok.endswith(b')'):
+                    r, c = tok[3:-1].split(b',')
+                    st[0], st[1] = int(r), int(c)
+                elif tok == b'ce' and st[0] == 23:
+                    st[2][st[1]:] = b' ' * (80 - st[1])
+                elif tok == b'ff':
+                    st[0] = st[1] = 0
+                    st[2][:] = b' ' * 80
+                elif tok in (b'do', b'nl'):
+                    st[0] = min(23, st[0] + 1)
+                elif tok == b'up':
+                    st[0] = max(0, st[0] - 1)
+                elif tok == b'cr':
+                    st[1] = 0
+                elif tok == b'bs':
+                    st[1] = max(0, st[1] - 1)
+                elif tok == b'nd':
+                    st[1] = min(79, st[1] + 1)
+                elif tok == b'ta':
+                    st[1] = min(79, (st[1] // 8 + 1) * 8)
+                continue
+        if st[0] == 23 and 0 <= st[1] < 80:
+            st[2][st[1]] = text[i]
+        st[1] = min(79, st[1] + 1)
+        i += 1
 
 
 def transfixed(path):

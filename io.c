@@ -95,6 +95,16 @@ static int msgend ()
 }
 
 /*
+ * pcwindow: PC Rogue puts some things in a window over the map, under a
+ * "--More--" (what magic detection or a scroll of food detection finds,
+ * where a cursed thing is a '+' like a door), and clears the screen to
+ * put the map back.  Until then, what it draws is not the map.
+ */
+
+int pcwindow = 0;
+int waited = 0;		/* waitfor has read from Rogue (since we said not) */
+
+/*
  * Getrogue: Sensory interface.
  *
  * Handle grungy low level terminal I/O. Getrogue reads tokens from the
@@ -112,7 +122,7 @@ int   onat;                             /* 0 ==> Wait for waitstr
                                            we eat a --More-- message */
 { int   botprinted = 0, wasmapped = didreadmap, r, c, pending ();
   register int i, j;
-  char  *s, *m, *q, *d, *call;
+  char  *s, *m, *q, *d, *call, *callfsm;
   int *doors, ch, getroguetoken();
   char commandarg ();
   static moved = 0;
@@ -124,14 +134,25 @@ int   onat;                             /* 0 ==> Wait for waitstr
   int pend = 0;				/* Message waits for the map */
   int aftermore = 0;			/* We answered a --More-- */
   int againlen = 0;			/* Length of a message read again */
+  /* PC Rogue says " More " where the others say "--More--", and its
+     tombstone has grass of its own */
+  char *morefsm = (version == RV55A) ? " More " : "More--";
+  char *m2 = "More--";			/* PC Rogue's other one */
+  char *m3 = " Cont ";			/* and its third */
+  char *moretxt = (version == RV55A) ? " More " : "--More--";
+  char *grass = (version == RV55A) ? "_\\/(\\/)/(\\/" : ")______";
+  int morelen = strlen (moretxt);
 
   newdoors = doorlist;			/* no new doors found yet */
   atrow0 = atrow; atcol0 = atcol;	/* Save our current posistion */
   s = waitstr;				/* FSM to check for the wait msg */
-  m = "More--";				/* FSM to check for '--More--' */
-  call = "Call it:";			/* FSM to check for 'Call it:' */
-  q = "(* for list): ";			/* FSM to check for prompt */
-  d = ")______";			/* FSM to check for tombstone grass */
+  m = morefsm;				/* FSM to check for '--More--' */
+  callfsm = (version == RV55A) ? "call it?" : "Call it:";	/* PC Rogue: "What do you
+					   want to call it? " */
+  call = callfsm;			/* FSM to check for 'Call it:' */
+  /* PC Rogue moves the cursor past the space after its prompt */
+  q = (version == RV55A) ? "(* for list):" : "(* for list): ";
+  d = grass;				/* FSM to check for tombstone grass */
 
   if (moved)				/* If we moved last time, put any */
   { sleepmonster (); moved = 0; }	/* Old monsters to sleep */
@@ -169,7 +190,33 @@ int   onat;                             /* 0 ==> Wait for waitstr
          * ask again only when Rogue has been waiting for ten looks.
          */
         if (!roguewaiting ()) quiet = 0;
-        else if (++quiet >= 10) { quiet = 0; resent++; sendnow (";"); }
+        else if (++quiet >= 10 || (version == RV55A && pcmorewaits ()))
+        { char *mp;
+
+          quiet = 0; resent++;
+
+          /*
+           * PC Rogue's " More " is not sent again when the next message
+           * ends where the last one did ("You swing and hit the hobgoblin",
+           * "You have defeated the hobgoblin"): it is on our screen still,
+           * and Rogue waits for a space, which is all it takes there.
+           */
+          if (version == RV55A &&
+              ((mp = strstr (screen[0], " More ")) != NULL ||
+               (mp = strstr (screen[0], " Cont ")) != NULL))
+          { char was[7];
+
+            memcpy (was, mp, 6); was[6] = '\0';
+            for (i = mp - screen[0]; i < 80; i++) screen[0][i] = ' ';
+            if (!terped) { terpmes (); terped = 1; }
+            memcpy (mp, was, 6);
+            sendnow (onat == 2 ? " ;" : " ");
+            aftermore = 1; newmsg = 0; pend = 0;
+            if (onat == 2) { s = waitstr; illcmd = 0; }
+          }
+          else
+            sendnow (";");
+        }
         continue;
       }
       quiet = 0;
@@ -179,8 +226,17 @@ int   onat;                             /* 0 ==> Wait for waitstr
 
     /* If message ends in "(* for list): ", call terpmes */
     if (ch == *q)
-    { if (*++q == 0 && !terped) { terpmes (); terped = 1; } }
-    else q = "(* for list): ";
+    { if (*++q == 0 && !terped)
+      { waited = 0; terpmes (); terped = 1;
+        /*
+         * PC Rogue's prompt ends at its ':'.  If our reply read on (as
+         * dropreply does past "Range is"), that ':' is on our screen
+         * where it belongs, and the cursor is elsewhere: leave it be.
+         */
+        if (version == RV55A && waited) continue;
+      }
+    }
+    else q = (version == RV55A) ? "(* for list):" : "(* for list): ";
 
     /* Rogomatic now keys off of the grass under the Tombstone to  */
     /* detect that it has been killed. This was done because the   */
@@ -188,11 +244,31 @@ int   onat;                             /* 0 ==> Wait for waitstr
     /* Available on that system. Hopefully the grass is the same   */
     /* in all versions of Rogue!                                   */
     if (ch == *d) { if (0 == *++d) { addch (ch); deadrogue (); return;} }
-    else d = ")_______";
+    else d = grass;
+
+    /*
+     * PC Rogue says "--More--" as well, under a window it puts up (as of
+     * magic detection): watch for both, and take this one by its length.
+     */
+    if (version == RV55A)
+    { if (ch == *m2)
+      { if (*++m2 == 0)
+        { m2 = "More--"; m = ""; moretxt = "--More--"; morelen = 8;
+          pcwindow = 1;			/* what follows is the window */
+        }
+      }
+      else if (ch >= ' ') m2 = "More--";
+      /* and " Cont " in the middle of a message longer than the screen */
+      if (ch == *m3)
+      { if (*++m3 == 0)
+        { m3 = " Cont "; m = ""; moretxt = " Cont "; morelen = 6; }
+      }
+      else if (ch >= ' ') m3 = " Cont ";
+    }
 
     /* If the message has a more, strip it off and call terpmes */
-    if (ch == *m)
-    { if (*++m == 0)
+    if (*m == 0 || ch == *m)
+    { if (*m == 0 || *++m == 0)
       { /* The last 50 messages before we give up ==> start logging */
         if (++morecount > 29950 && !logging) 
 	{ toggleecho (); dwait (D_WARNING, "Started logging --More-- loop."); }
@@ -213,7 +289,12 @@ int   onat;                             /* 0 ==> Wait for waitstr
 	 * one hand was taken, a ';' is no answer and another would go
 	 * round for ever: say left, and take inventory afresh.
 	 */
-        if (stlmatch (screen[0], "L or R") && !replaying)
+        /* PC Rogue's " More " is in standout; its end comes after */
+        if (version == RV55A) { revvideo = 0; standend (); }
+
+        if ((stlmatch (screen[0], "L or R") ||
+             (version == RV55A && stlmatch (screen[0], "Please type L or R"))) &&
+            !replaying)
         { sendnow (onat == 2 ? " l;" : " l");
           usesynch = 0;
         }
@@ -222,7 +303,15 @@ int   onat;                             /* 0 ==> Wait for waitstr
          * command we did not mean to give: it asks again after every
          * wrong letter.  An escape gets us out of that.
          */
-        else if (stlmatch (screen[0], "Please specify a letter") &&
+        /* PC Rogue's identify will not be refused: give it a letter */
+        else if (version == RV55A &&
+                 stlmatch (screen[0], "You must identify something") &&
+                 !replaying)
+        { sendnow (onat == 2 ? " a;" : " a");
+          usesynch = 0;
+        }
+        else if ((stlmatch (screen[0], "Please specify a letter") ||
+                  (version == RV55A && stlmatch (screen[0], "Range is"))) &&
                  !replaying)
         { sendnow (onat == 2 ? " %c;" : " %c", ESC);
           usesynch = 0;
@@ -231,7 +320,11 @@ int   onat;                             /* 0 ==> Wait for waitstr
         else                sendnow (" ");
 
         /* Clear the --More-- of the end of the message */
-        for (i = max (col - 7, 0); i < col && i < 80; screen[0][i++] = ' ');
+        for (i = max (col - (morelen - 1), 0); i < col && i < 80; screen[0][i++] = ' ');
+        /* PC Rogue's " More " ends its line, but the clear of what an
+           older, longer message left after it comes after: clear it now */
+        if (version == RV55A)
+          for (i = max (col, 0); i < 80; screen[0][i++] = ' ');
         col++;		/* Else position is off for {do}/{bs} */
 
         if (!terped && !againlen)	/* Interpret the message */
@@ -243,7 +336,7 @@ int   onat;                             /* 0 ==> Wait for waitstr
          * writes next takes it to be: a letter of the next message
          * that is already there is not sent again.  Put it back.
          */
-        if (col >= 8 && col <= 80) memcpy (&screen[0][col - 8], "--More--", 8);
+        if (col >= morelen && col <= 80) memcpy (&screen[0][col - morelen], moretxt, morelen);
 
         /*
          * The ';' we sent with the space gets an 'Illegal command' of
@@ -253,14 +346,16 @@ int   onat;                             /* 0 ==> Wait for waitstr
         if (onat == 2) { s = waitstr; illcmd = 0; }
 
         aftermore = 1;
-        m = "More--";
+        m = morefsm;
+        moretxt = (version == RV55A) ? " More " : "--More--";
+        morelen = strlen (moretxt);
         continue;			/* Keep terped for next token */
         /* This code gets rid of the "Studded leather arm" bug */
 	/* But it causes other problems.		MLM   */
         /* sprintf (&screen[0][col - 7], "--More--"); */ 
       }
     }
-    else if (ch >= ' ') m = "More--";
+    else if (ch >= ' ') m = morefsm;
 
     /* If the message is 'Call it:', cancel the request */
     if (ch == *call)
@@ -270,7 +365,7 @@ int   onat;                             /* 0 ==> Wait for waitstr
         else           sendnow ("%c", ESC);
       }
     }
-    else call = "Call it:";
+    else call = callfsm;
 
     /* Check to see whether we have read the synchronization string */
     if (*s) { if (ch == *s) s++; else s = waitstr; }
@@ -288,7 +383,7 @@ int   onat;                             /* 0 ==> Wait for waitstr
         { terpmes (); terped = 1; }
         if (row > 0 && row < 23)
           for (i = max (col, 0); i < 80; i++)
-          { updatepos (' ', row, i);
+          { if (!pcwindow) updatepos (' ', row, i);
             screen[row][i] = ' ';
           }
         else if (row == 0 || row == 23)
@@ -302,7 +397,10 @@ int   onat;                             /* 0 ==> Wait for waitstr
          * of the --More--.  It is a message all the same: a second
          * thing picked up, a second blow.
          */
-        if (row == 0 && aftermore && !newmsg && col > 0 && !terped)
+        /* (Not PC Rogue's: answered, its " More " puts back the blanks
+           it covered, which curses sends as this clear) */
+        if (row == 0 && aftermore && !newmsg && col > 0 && !terped &&
+            version != RV55A)
         { terpmes (); terped = 1; againlen = col; }	/* Not twice, if a */
         if (row == 0) aftermore = 0;			/* --More-- follows */
 
@@ -311,6 +409,7 @@ int   onat;                             /* 0 ==> Wait for waitstr
         break;
 
       case CL_TOK: 
+        pcwindow = 0;
         if (!terped && newmsg)
         { terpmes (); terped = 1; newmsg = 0; pend = 0; }
         clearscreen ();
@@ -352,7 +451,9 @@ int   onat;                             /* 0 ==> Wait for waitstr
 
       case LF_TOK:
         row++;
-        col = 0;
+        /* PC Rogue's terminal is raw, and its curses moves straight down
+           with a line feed: the column stays as it was */
+        if (version != RV55A) col = 0;
         break;
 
       case ND_TOK:
@@ -398,7 +499,7 @@ int   onat;                             /* 0 ==> Wait for waitstr
         { at (row, col);
           if (!emacs && !terse) addch (ch);
           if (row == 23) botprinted = 1;
-          else           updatepos (ch, row, col);
+          else if (!pcwindow) updatepos (ch, row, col);
         }
         else if (col == 0)
         { screen00 = screen[0][0]; }
@@ -486,6 +587,24 @@ int   onat;                             /* 0 ==> Wait for waitstr
 }
 
 /*
+ * pcmorewaits: PC Rogue waits at " More " (or " Cont ") with the cursor
+ * just after it: the cursor move is the last of its refresh.  At the end
+ * of the line the cursor has gone on to the start of the next.
+ */
+
+int pcmorewaits ()
+{ if (row == 0 && col >= 6 && col <= 80 &&
+      (strncmp (&screen[0][col - 6], " More ", 6) == 0 ||
+       strncmp (&screen[0][col - 6], " Cont ", 6) == 0))
+    return (1);
+  if (row == 1 && col == 0 &&
+      (strncmp (&screen[0][74], " More ", 6) == 0 ||
+       strncmp (&screen[0][74], " Cont ", 6) == 0))
+    return (1);
+  return (0);
+}
+
+/*
  * terpbot: Read the Rogue status line and set the various status
  * variables. This routine depends on the value of version to decide what
  * the status line looks like.
@@ -518,6 +637,43 @@ terpbot ()
 
     Str = Str * 100; Strmax = Strmax * 100;
   }
+  else if (version == RV55A)	/* PC Rogue 1.48: a title, not Exp */
+  { static char *title[] = { "Guild Novice", "Apprentice", "Journeyman",
+      "Adventurer", "Fighter", "Warrior", "Rogue", "Champion",
+      "Master Rogue", "Warlord", "Hero", "Guild Master", "Dragonlord",
+      "Wizard", "Rogue Geek", "Rogue Addict", "Schmendrick", "Gunfighter",
+      "Time Waster", "Bug Chaser", NULL };
+    char ttl[14];
+
+    char *f;
+    int v, w, armored;
+
+    /*
+     * Read each field that is there.  After a new level PC Rogue draws
+     * "Level:" alone, and each other field only when it next changes:
+     * keep what we knew of the rest until then.
+     */
+    if ((f = strstr (screen[23], "Level:")) != NULL) sscanf (f, "Level:%d", &Level);
+    if ((f = strstr (screen[23], "Hits:")) != NULL &&
+        sscanf (f, "Hits:%d(%d)", &v, &w) == 2) { Hp = v; Hpmax = w; }
+    if ((f = strstr (screen[23], "Str:")) != NULL &&
+        sscanf (f, "Str:%d(%d)", &v, &w) == 2) { Str = v * 100; Strmax = w * 100; }
+    if ((f = strstr (screen[23], "Gold:")) != NULL) sscanf (f, "Gold:%d", &Gold);
+    armored = (f = strstr (screen[23], "Armor:")) != NULL &&
+              sscanf (f, "Armor:%d", &v) == 1;
+    if (armored) Ac = 11 - v;
+
+    /* The title of experience level n is at column 60 (none for 1) */
+    memcpy (ttl, &screen[23][60], 13); ttl[13] = '\0';
+    for (i = 12; i >= 0 && ttl[i] == ' '; i--) ttl[i] = '\0';
+    for (i = 0; title[i] != NULL; i++)
+      if (strcmp (ttl, title[i]) == 0) { Explev = i + 2; break; }
+    if (title[i] == NULL && !*ttl && armored) Explev = 1;	/* A whole line */
+    Exp = 0;
+
+    /* Hungry, Weak or Faint at column 73 (or our X at 78) */
+    Ms[0] = '\0'; sscanf (&screen[23][73], "%29s", Ms);
+  }
   else				/* Rogue 5.3 (and beyond???) */
   { sscanf (screen[23],
          " Level: %d Gold: %d Hp: %d(%d) Str: %d(%d) Arm: %d Exp: %d/%d %29s",
@@ -528,7 +684,7 @@ terpbot ()
 
   /* Monitor changes in some variables */
   if (screen[23][78] == 'X') screen[23][78] = ' ';	/* Restore blank */
-  if (oldlev != Level)       newlevel ();
+  if (oldlev != Level)       { levelnote (); newlevel (); }
   if (Level > MaxLevel)      MaxLevel = Level;
   if (oldgold < Gold)        deletestuff (atrow, atcol);
   if (oldhp < Hp)            newring = 1;
@@ -824,6 +980,21 @@ deadrogue ()
     while (killend >= killer && (*killend==' ' || *killend=='|'))
       *(killend--) = '\0';
   }
+  else if (version == RV55A)	/* PC Rogue: in a box, "N Au", "a <killer>" */
+  { static char kbuf[81];
+
+    for (mh = 0; mh < 80 && !isdigit (screen[18][mh]); mh++) ;
+    if (mh < 80) sscanf (&screen[18][mh], "%d", &Gold);
+
+    strncpy (kbuf, screen[16], 80); kbuf[80] = '\0';
+    killer = kbuf;
+    killend = killer+79;
+    while (*killer==' ' || *killer=='|') ++killer;
+    while (killend >= killer && (*killend==' ' || *killend=='|' || !*killend))
+      *(killend--) = '\0';
+    if (stlmatch (killer, "a ")) killer += 2;
+    else if (stlmatch (killer, "an ")) killer += 3;
+  }
   else
   { sscanf (&screen[GOLDROW][TOMBCOL], "%18d", &Gold);
 
@@ -909,13 +1080,19 @@ int terminationtype;            /* SAVED, FINSISHED, or DIED */
   signal (SIGPIPE, SIG_IGN);
 
   /* Send the requisite handshaking to Rogue */
+  /*
+   * Our terminal's down arrow is a line feed, and PC Rogue reads its keys
+   * through curses' keypad: there Enter must be a carriage return.
+   */
   if (terminationtype == DIED)
     if (version == RV54A)
       sendnow ("\n\n");
+    else if (version == RV55A)
+      sendnow ("\r");
     else
       sendnow ("\n");
   else if (terminationtype == FINISHED)
-    sendnow ("Qy\n");
+    sendnow (version == RV55A ? "Qy\r" : "Qy\n");
   else
   {
     sendnow ("Syy"); /* Must send two yesses,  R5.2 MLM */
@@ -934,11 +1111,14 @@ int terminationtype;            /* SAVED, FINSISHED, or DIED */
    * can come too soon, while it writes the scores: Rogue then waits for
    * a key and we for Rogue.  So say it again each second until it goes.
    */
-  if (version == RV54A && terminationtype != SAVED && rogpid > 0)
+  if ((version == RV54A || version == RV55A) && terminationtype != SAVED &&
+      rogpid > 0)
   { int i;
     for (i = 1; i <= 600 && waitpid (rogpid, (int *) NULL, WNOHANG) == 0; i++)
     { usleep (100000);
-      if (i % 10 == 0) sendnow ("\n");
+      /* (PC Rogue flushes what it was sent before it asks, once) */
+      if (i % (version == RV55A ? 1 : 10) == 0)
+        sendnow (version == RV55A ? "\r" : "\n");
     }
   }
   else
@@ -961,6 +1141,7 @@ char *mess;
 { register char *m = mess;
   register int ch, i;
 
+  waited = 1;
   while (*m)
   { ch = getroguetoken ();
 
@@ -978,16 +1159,38 @@ char *mess;
     switch (ch)
     { case BS_TOK: col--; break;
       case CR_TOK: col = 0; break;
-      case LF_TOK: row++; col = 0; break;
+      case LF_TOK: row++; if (version != RV55A) col = 0; break;	/* As in getrogue */
       case DO_TOK: row++; break;
       case UP_TOK: row--; break;
       case ND_TOK: col++; break;
       case TA_TOK: col = 8 * (1 + col / 8); break;
+      /* PC Rogue: a monster drawn in standout is one detected, not seen */
+      case SO_TOK: if (version == RV55A) { revvideo = 1; standout (); } break;
+      case SE_TOK: if (version == RV55A) { revvideo = 0; standend (); } break;
       case CE_TOK: if (row == 0)
 		     for (i = max (col, 0); i < 80; i++) screen[0][i] = ' ';
+		   /* PC Rogue: and the map, as getrogue would */
+		   else if (version == RV55A && row > 0 && row < 24)
+		   { for (i = max (col, 0); i < 80; i++)
+		     { if (row < 23 && !pcwindow) updatepos (' ', row, i);
+		       screen[row][i] = ' ';
+		     }
+		     at (row, max (col, 0)); clrtoeol ();
+		   }
 		   break;
       default:     if (ch >= ' ')
 		   { if (row == 0 && col >= 0 && col < 80) screen[0][col] = ch;
+		     /*
+		      * PC Rogue moves monsters and draws the map while we wait
+		      * for a prompt: keep those too, or they are left behind
+		      */
+		     else if (version == RV55A && row > 0 && row < 24 &&
+		              col >= 0 && col < 80)
+		     { at (row, col);
+		       if (!emacs && !terse) addch (ch);
+		       if (row < 23 && !pcwindow) updatepos (ch, row, col);
+		       screen[row][col] = ch;
+		     }
 		     col++;
 		   }
     }
@@ -1158,7 +1361,15 @@ getrogver ()
   else if (stlmatch (versionstr, "5.2"))	version = RV52A;
   else if (stlmatch (versionstr, "5.3"))	version = RV53A;
   else if (stlmatch (versionstr, "5.4"))	version = RV54A;
+  else if (stlmatch (versionstr, "1.4"))	version = RV55A;	/* "1.48", its last letter cut */
   else saynow ("What a strange version of Rogue! ");
+
+  /*
+   * Reading the version, we asked already for the pack, with the version
+   * still unknown, and doresetinv counted no slots: for Rogue 5.3 and 5.4
+   * we thought we had no food and no pack until the next look at it.
+   */
+  if (version >= RV53A && version != RV55A) { invcount = MAXINV; countpack (); }
 }
 
 /*

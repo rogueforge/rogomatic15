@@ -569,7 +569,10 @@ char *argv[];
    * older Rogue 3.6 from Rogue 3.6 with extra magic...
    */
 
-  if (version < RV53A)
+  if (version == RV55A)	/* ^R repeats a message there; ^T makes its messages
+			   brief, as "terse" would, without terse's double hunger */
+    sendnow ("%c%c;", ctrl('l'), ctrl('t'));
+  else if (version < RV53A)
     sendnow ("%c//;", ctrl('l'));
   else
     sendnow ("%c;", ctrl('r'));
@@ -603,7 +606,15 @@ char *argv[];
   getrogue (ill, 2);  /* Read the input up to end of first command */
   
   /* Identify all 26 monsters */
-  if (!replaying)
+  if (version == RV55A)		/* Its '/' shows a page of symbols: from its own table */
+  { static char *pcmon[26] = { "aquator", "bat", "centaur", "dragon", "emu",
+      "venus flytrap", "griffin", "hobgoblin", "ice monster", "jabberwock",
+      "kestral", "leprechaun", "medusa", "nymph", "orc", "phantom", "quagga",
+      "rattlesnake", "slime", "troll", "ur-vile", "vampire", "wraith", "xeroc",
+      "yeti", "zombie" };
+    for (ch = 'a'; ch <= 'z'; ch++) mapcharacter (ch, pcmon[ch - 'a']);
+  }
+  else if (!replaying)
     for (ch = 'A'; ch <= 'Z'; ch++) send ("/%c", ch);
 
   /*
@@ -686,7 +697,7 @@ char *argv[];
         case 'f': ch = getch ();
                   for (s = "hjklyubnHJKLYUBN"; *s; s++)
                   { if (ch == *s)
-                    { if (version < RV53A) command (T_OTHER, "f%c", ch); 
+                    { if (version < RV53A || version == RV55A) command (T_OTHER, "f%c", ch); 
 		      else                 command (T_OTHER, "%c", ctrl (ch)); 
 		    }
                   }

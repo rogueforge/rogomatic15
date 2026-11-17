@@ -10,6 +10,8 @@
 # include "types.h"
 # include "globals.h"
 
+extern int stuckeyes;		/* strategy.c: stuck long, see unstick */
+
 # define SEARCHES(r,c)						\
 	(onrc(DEADEND,r,c) ?					\
 	    ((version < RV53A || !isexplored (r,c)) ?		\
@@ -151,7 +153,8 @@ int r, c, depth, *val, *avd, *cont;
     *avd += 200;
 
   /* Not a sleeping eye in Rogue 3.4 or 3.6: struck, it can hold us for good */
-  if (onrc (SLEEPER, r, c) && !(version < RV42A && sleepingeye (r, c)))
+  if (onrc (SLEEPER, r, c) &&
+      !(version < RV42A && sleepingeye (r, c) && !stuckeyes))
   { *val = 1;
     *avd = 0;
     /* *cont = 0;  // default value when called // */
@@ -802,7 +805,12 @@ avoidmonsters ()
 
   /* Clear old avoid monster values */
   for (i = 24*80; i--; ) avdmonsters[0][i] = 0;
-  
+
+  /* Stuck, with nowhere else to make for: through them (see unstick) */
+  { extern int stuckwide;
+    if (stuckwide) return;
+  }
+
   /* Set stealth status */
   wearingstealth = (wearing ("stealth") != NONE);
 
