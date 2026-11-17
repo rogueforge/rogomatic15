@@ -981,6 +981,23 @@ int adj;		/* How many attackers are there? */
       (obj = havewand ("polymorph")) != NONE)
     return (point (obj, mdir));
   
+  /*
+   * PC Rogue: a potion thrown at a monster always hits it.  Paralysis
+   * holds it until we strike it, confusion and blindness confuse it.
+   */
+  if (version == RV55A && mdir != NONE && m != NONE && mlist[m].q != HELD &&
+      (die_in (2) || (die_in (3) && adj > 1)) &&
+      ((obj = havenamed (potion, "paralysis")) != NONE ||
+       (obj = havenamed (potion, "confusion")) != NONE ||
+       (obj = havenamed (potion, "blindness")) != NONE))
+  { int holds = stlmatch (inven[obj].str, "paralysis");
+    if (throw (obj, mdir))
+    { if (holds) mlist[m].q = HELD;
+      display ("Potion thrown");
+      return (1);
+    }
+  }
+
   /* 
    * Any life prolonging wands?
    */

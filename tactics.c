@@ -283,6 +283,13 @@ readscroll ()
       (obj = havenamed (rscroll, "enchant weapon")) != NONE)
     return (reads (obj));
 
+  /* PC Rogue: vorpalize a weapon not done yet (a second time destroys it) */
+  if (version == RV55A && currentweapon != NONE &&
+      inven[currentweapon].type == hitter && (goodweapon || MaxLevel > 12) &&
+      !streq (vorpalized, inven[currentweapon].str) &&
+      (obj = havenamed (rscroll, "vorpalize weapon")) != NONE)
+    return (reads (obj));
+
   if (Level != didreadmap && Level > 12 &&
        (obj = havenamed (rscroll, "magic mapping")) != NONE)
     return (reads (obj));

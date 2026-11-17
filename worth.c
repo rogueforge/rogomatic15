@@ -139,12 +139,12 @@ int i;
        stlmatch (inven[i].str, "invisibility")))	/* Rogue 5.3 */
     return (1);
 
-  /* Many potions are useless */
+  /* Many potions are useless (in PC Rogue we throw some at monsters) */
   if (inven[i].type == potion && itemis (i, KNOWN) &&
-      (stlmatch (inven[i].str, "paralysi") ||
-       stlmatch (inven[i].str, "confusion") ||
+      (stlmatch (inven[i].str, "paralysi") && version != RV55A ||
+       stlmatch (inven[i].str, "confusion") && version != RV55A ||
        stlmatch (inven[i].str, "hallucination") ||
-       stlmatch (inven[i].str, "blind") ||
+       stlmatch (inven[i].str, "blind") && version != RV55A ||
        stlmatch (inven[i].str, "monster detection") ||
        stlmatch (inven[i].str, "magic detection") ||
        stlmatch (inven[i].str, "thirst") ||

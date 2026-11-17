@@ -670,7 +670,13 @@ register char *mess, *mend;
       /* PC Rogue's scroll of vorpalize weapon, and a second one */
       else if (version == RV55A && MATCH("your * gives off a flash"))
       { char functionchar ();
-        if (functionchar (lastcmd) == 'r') infer (rscroll, "vorpalize weapon"); }
+        if (functionchar (lastcmd) == 'r')
+        { infer (rscroll, "vorpalize weapon");
+          plusweapon (); newweapon = 1;			/* +1,+1 too */
+          if (currentweapon != NONE && inven[currentweapon].str)
+          { strncpy (vorpalized, inven[currentweapon].str, 63); vorpalized[63] = '\0'; }
+        }
+      }
       else if (version == RV55A && MATCH("your * vanishes in a puff of smoke"))
       { infer (rscroll, "vorpalize weapon"); usesynch = 0; }
       else if (MATCH("your armor weakens"))

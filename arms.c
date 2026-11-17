@@ -511,6 +511,11 @@ int i;
       stlmatch (inven[i].str, "short bow") &&
       havemult (missile, "arrow", 5) != NONE)
     class =  35;
+  /* A crossbow shoots its bolts for 2d5, a bow its arrows for 2d3 */
+  else if (inven[i].type == thrower &&
+           stlmatch (inven[i].str, "crossbow") &&
+           havemult (missile, "crossbow bolt", 5) != NONE)
+    class =  60;
   else
     return (0);
 
@@ -533,10 +538,13 @@ int i;
 int havemissile ()
 { register int i, fewest = 9999, obj = NONE;
 
-  if (wielding (thrower))	/* Wielding bow, use arrows */
-  { for (i=0; i<invcount; ++i)
+  if (wielding (thrower))	/* Wielding bow, use arrows (bolts, crossbow) */
+  { char *ammo = (currentweapon != NONE &&
+                  stlmatch (inven[currentweapon].str, "crossbow")) ?
+                 "crossbow bolt" : "arrow";
+    for (i=0; i<invcount; ++i)
       if (inven[i].count > 0 && inven[i].count < fewest &&
-          inven[i].type == missile && stlmatch(inven[i].str,"arrow"))
+          inven[i].type == missile && stlmatch(inven[i].str, ammo))
       { obj = i; fewest = inven[i].count; }
   }
 
