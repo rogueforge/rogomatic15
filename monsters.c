@@ -265,7 +265,7 @@ newmonsterlevel ()
     if (streq (monster, "floating eye")   ||
         streq (monster, "leprechaun")     ||
         streq (monster, "nymph")          ||
-        streq (monster, "ice monster"))
+        version != RV55A && streq (monster, "ice monster"))	/* PC: mean, awake */
       mlist[m].q = ASLEEP;
     else
       mlist[m].q = 0;

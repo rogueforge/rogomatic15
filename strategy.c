@@ -986,7 +986,7 @@ int adj;		/* How many attackers are there? */
    */
    
   if ((die_in (1) || (turns == 0 && streq (monster, "floating eye")) ||
-      (turns == 0 && streq (monster, "ice monster"))) &&
+      (turns == 0 && version != RV55A && streq (monster, "ice monster"))) &&
       mdir != NONE && mdist < 6 && !on(DOOR) &&
       ((obj = havewand ("fire")) != NONE &&  !streq(monster, "dragon") ||
        (obj = havewand ("cold")) != NONE ||
@@ -1002,7 +1002,7 @@ int adj;		/* How many attackers are there? */
       (streq (monster, "wraith") ||
        streq (monster, "vampire") ||
        streq (monster, "floating eye") ||
-       streq (monster, "ice monster") ||
+       version != RV55A && streq (monster, "ice monster") ||
        streq (monster, "leprechaun") ||
        streq (monster, "violet fungi") ||
        streq (monster, "venus flytrap")) &&      
@@ -1015,7 +1015,7 @@ int adj;		/* How many attackers are there? */
 
   if (((die_in (3) && live_for (1)) ||
        (turns == 0 && streq (monster, "floating eye")) ||
-       (turns == 0 && streq (monster, "ice monster"))) &&
+       (turns == 0 && version != RV55A && streq (monster, "ice monster"))) &&
       mdir != NONE &&
       (((obj = havewand ("magic missile")) != NONE && turns > 0) ||
        ((obj = havewand ("striking")) != NONE && turns == 0 &&
@@ -1098,7 +1098,7 @@ int adj;		/* How many attackers are there? */
   if ((streq (monster, "leprechaun") ||
        streq (monster, "nymph") ||
        streq (monster, "floating eye") ||
-       streq (monster, "ice monster") ||
+       version != RV55A && streq (monster, "ice monster") ||
        streq (monster, "giant ant") ||
        streq (monster, "rattlesnake") ||
        streq (monster, "wraith") ||
@@ -1359,6 +1359,13 @@ archery ()
      * with a bow and arrows for it, and from far enough away to get off
      * twice the arrows it should take, never from fewer than five squares.
      */
+    /*
+     * PC Rogue's ice monster is awake, and freezes us with frost from two
+     * to six squares off, but bites only for 1d2 beside us: never stand off
+     * and shoot at it, close in.
+     */
+    if (version == RV55A && streq (monster, "ice monster")) continue;
+
     if (streq (monster, "ice monster"))
     { if (havebow (1, NOPRINT) == NONE || arrows () < 2 * max (mtk, 2))
         continue;

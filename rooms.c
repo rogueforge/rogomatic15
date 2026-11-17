@@ -659,7 +659,7 @@ register int row, col;
             addmonster (ch, row, col, AWAKE);
           else if (!onrc (HALL | DOOR, row, col) && !aggravated &&
                    (streq (monster, "floating eye") ||
-                    streq (monster, "ice monster") ||
+                    version != RV55A && streq (monster, "ice monster") ||	/* PC: mean */
                     streq (monster, "leprechaun") ||
                     streq (monster, "nymph") ||
                     (version < RV42A && (ch == 'T' || ch == 'P'))))
