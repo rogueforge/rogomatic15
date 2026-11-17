@@ -501,6 +501,7 @@ register int row, col;
         timestosearch = k_door / 5;
       }
       if (onrc (STUFF, row, col)) deletestuff (row, col);
+      if (threwjunk && oldch == threwjunk) unsetrc (USELESS, row, col); /* it flew on */
       setrc (SEEN | CANGO | SAFE | HALL | EVERCLR, row, col);
       unsetrc (DOOR | ROOM | TRAP | ARROW | TRAPDOR | TELTRAP | GASTRAP |
 	       BEARTRP | DARTRAP | WATERAP | MONSTER | SCAREM | WALL | SLEEPER | STAIRS,
@@ -559,6 +560,7 @@ register int row, col;
       else if (oldch == ')' && functionchar (lastcmd) == 't')
         unsetrc (SAFE, row, col);
 
+      if (threwjunk && oldch == threwjunk) unsetrc (USELESS, row, col); /* it flew on */
       setrc (SEEN | CANGO | ROOM, row, col);	/* Square must be these */
       break;
 
@@ -583,6 +585,8 @@ register int row, col;
       if (ch != '?') unsetrc (SCAREM, row, col);
       if (!onrc (BEEN, row, col) || !onrc(STAIRS, row, col) || !cosmic)
       { addstuff (ch, row, col); unsetrc (STAIRS, row, col); }
+      /* The junk we just threw away, come down: leave it there */
+      if (threwjunk && ch == threwjunk && ch != oldch) setrc (USELESS, row, col);
       setnewgoal ();
       break;
 

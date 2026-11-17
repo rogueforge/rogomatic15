@@ -37,6 +37,8 @@ int   strategize ()
   /* If replaying, instead of making an action, return the old one */
   if (replaying) return (replaycommand ());
 
+  threwjunk = 0;		/* What we threw away last time has come down */
+
   /* Clear any messages we printed last turn */
   if (msgonscreen) { at (0,0); clrtoeol (); msgonscreen = 0; at (row,col); }
 
@@ -228,6 +230,18 @@ int   fightmonster ()
   
   if (!melee) return (0);               /* No one to fight */
 
+  /*
+   * PC Rogue's slime divides when we miss it, three times in four, and
+   * they come faster than we kill them: with two or more about, go
+   * down the stairs if we know them, rather than fight on until we starve.
+   */
+  if (version == RV55A)
+  { int slimes = 0;
+    for (i = 0; i < mlistlen; i++) if (mlist[i].chr == 'S') slimes++;
+    if (slimes >= 2 && godownstairs (1))
+    { display ("Slimes: leaving"); return (1); }
+  }
+
   /* Loop to find worst monster and tally danger & number adjacent */
   for (i = 0; i < mlistlen; i++)
   { rr = mlist[i].mrow; cc = mlist[i].mcol;	/* Monster position */
@@ -363,6 +377,9 @@ int   tomonster ()
   for (i = 0, which = NONE, closest = 999; i < mlistlen; i++)
   { dist = max (abs (mlist[i].mrow - atrow), abs (mlist[i].mcol - atcol));
     monchar = mlist[i].chr;
+
+    /* Never go looking for PC Rogue's slime: every miss makes another */
+    if (version == RV55A && monchar == 'S') continue;
 
     /* Handle teleporter scroll after hold monster scroll, */
     /* the monster is still shown on the screen at the old location. */
@@ -767,6 +784,11 @@ int adj;		/* How many attackers are there? */
    
   if (adj > 1 && !confused && !beingheld && !on (STAIRS | DOOR) &&
       backtodoor (turns))
+    return (1);
+
+  /* PC Rogue's slime divides onto the squares round us: meet it in a door */
+  if (version == RV55A && streq (monster, "slime") && !confused &&
+      !beingheld && !on (STAIRS | DOOR) && backtodoor (turns))
     return (1);
 
   /* 
@@ -1430,8 +1452,22 @@ pickupafter ()
 dropjunk ()
 { int obj;
 
-  if ((obj = haveuseless ()) != NONE && (gotocorner () || throw (obj, 7)))
+  if ((obj = haveuseless ()) != NONE && gotocorner ())
     return (1);
+
+  /*
+   * No corner to drop it in (a maze, or a corridor): throw it away.  Where
+   * it comes down is marked as junk's place, as a corner we drop it in
+   * is, or we go and pick it up again, and throw it again, for ever.
+   */
+  if (obj != NONE)
+  { static char look[] = { 0, ':', '!', '?', '/', '=', ')', ')', ')', ']', ',' };
+    int t = inven[obj].type;
+    /* Set before the throw: its answer may be read before throw returns */
+    threwjunk = (t >= 0 && t < (int) sizeof (look)) ? look[t] : 0;
+    if (throw (obj, 7)) return (1);
+    threwjunk = 0;
+  }
 
   return (0);
 }
