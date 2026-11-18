@@ -364,6 +364,11 @@ class Game:
         elif verdict == 'died' and level.isdigit() and int(level) >= 26:
             # Down where the amulet is and dead there: did it find it?
             kind = 'deep'
+        # Our maximum hit points reached 127 or went below zero (see
+        # terpbot in io.c): a Rogue that wraps them in a char
+        if kind in ('died', 'deep') and \
+                os.path.exists(os.path.join(self.dir, 'hpmax.dbg')):
+            kind = 'hpmax'
         have = sum(1 for n in os.listdir(keepdir) if n.endswith('-' + kind))
         most = self.cfg.keep_max
         if kind == 'deep' and self.cfg.keep_deep is not None:
@@ -377,7 +382,8 @@ class Game:
             if log:
                 shutil.move(os.path.join(self.dir, log),
                             os.path.join(kept, 'log'))
-            for name in reports + ['hang.dbg', 'crash.dbg', 'procinfo']:
+            for name in reports + ['hang.dbg', 'crash.dbg', 'procinfo',
+                                   'hpmax.dbg']:
                 if not os.path.exists(os.path.join(self.dir, name)):
                     continue
                 shutil.move(os.path.join(self.dir, name),

@@ -745,8 +745,9 @@ restup ()
       quaff (obj))
   { return (1); }
 
-  /* Dont rest when we havent enough to eat */
-  if (hungry ()) return (0);
+  /* Dont rest when we havent enough to eat (a hero of Rogue 3.4 with
+   * food, only hungry, waits for weak to eat, and may rest till then) */
+  if (hungry () && !(larder > 0 && !mealdue ())) return (0);
 
   /* Climbing out with the Amulet: the stairs are a better rest than here */
   if (climbing () && stairrow != NONE && goupstairs (RUNNING))
@@ -848,7 +849,7 @@ shootindark ()
 dinnertime ()
 {
   if ((havefood (5) && objcount == maxobj && ! droppedscare) ||
-      (larder > 0 && hungry ()))
+      mealdue ())
   { return (eat ()); }
   
   return (0);

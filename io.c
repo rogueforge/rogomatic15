@@ -634,6 +634,7 @@ terpbot ()
     sscanf (sstr, "%d/%d", &Str, &Str18);
     Str = Str * 100 + Str18;
     if (Str > Strmax) Strmax = Str;
+    if (version < RV36A && hunger34) { Ms[0] = hunger34; Ms[1] = '\0'; }
   }
   else if (version < RV53A)	/* Rogue 5.2 (versions A and B) */
   { sscanf (screen[23],
@@ -685,6 +686,26 @@ terpbot ()
          &Level, &Gold, &Hp, &Hpmax, &Str, &Strmax, &Ac, &Explev, &Exp, Ms);
 
     Str = Str * 100; Strmax = Strmax * 100; Ac = 10 - Ac;
+  }
+
+  /*
+   * Note for rgmloop when our maximum hit points reach 127, the most a
+   * char holds, and if they ever go below zero: a Rogue that keeps them
+   * in a char and does not cap them wraps there, and the hero dies at
+   * the next blow.  rgmloop keeps such a game as "hpmax".
+   */
+  { static int hpnoted = 0;
+    int note = Hpmax < 0 ? 2 : Hpmax >= 127 ? 1 : 0;
+
+    if (note > hpnoted)
+    { FILE *f = fopen ("hpmax.dbg", "a");
+      if (f != NULL)
+      { fprintf (f, "turns %d level %d Hp %d(%d) Explev %d\n",
+                 turns, Level, Hp, Hpmax, Explev);
+        fclose (f);
+      }
+      hpnoted = note;
+    }
   }
 
   /* Monitor changes in some variables */

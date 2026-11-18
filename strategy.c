@@ -1649,7 +1649,7 @@ unstick ()
    * back and forth for a sleeper behind a sleeping eye, a hero of Rogue
    * 3.6 with three rations fainted for 80,000 commands (seed 818011).
    */
-  if (larder > 0 && hungry ())
+  if (mealdue ())
     return (0);
 
   display ("Stuck, leaving...");

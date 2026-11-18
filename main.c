@@ -194,6 +194,12 @@ int   interrupted = 0;		/* True if at commandtop from onintr() */
 int   knowident = 0;            /* Found an identify scroll? */
 int   larder = 1;               /* How much food? */
 int   lastate = 0;		/* Time we last ate */
+/*
+ * Rogue 3.4 shows no Hungry, Weak or Faint on its status line, so we
+ * take them from its messages ("Getting hungry", "You are weak from
+ * hunger", "You faint") until we eat.
+ */
+char  hunger34 = 0;
 int   lastdamage = 0;           /* Amount of last hit by a monster */
 int   lastdrop = NONE;		/* Last object we tried to drop */
 int   lastfoodlevel = 1;	/* Last level we found food */

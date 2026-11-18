@@ -202,7 +202,7 @@ char *cmd;
   { case 'd':	break;
 
     case 'e':   removeinv (OBJECT (commandarg (cmd, 1)));
-                Ms[0] = 'X'; newring = 1;
+                Ms[0] = 'X'; newring = 1; hunger34 = 0;
 		lastate = turns;
                 break;
 

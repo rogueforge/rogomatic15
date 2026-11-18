@@ -101,6 +101,7 @@ extern int interrupted;		/* True if at commandtop from onintr() */
 extern int knowident;		/* Found an identify scroll? */
 extern int larder;		/* Number of foods left */
 extern int lastate;		/* Time we last ate */
+extern char hunger34;		/* Rogue 3.4: H, W or F from its messages */
 extern int lastdamage;		/* Amount of last hit by a monster */
 extern int lastdrop;		/* What did we last try to drop */
 extern int lastfoodlevel;	/* Last food found */

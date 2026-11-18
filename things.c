@@ -553,6 +553,16 @@ fainting ()
 { return (*Ms == 'F'); }
 
 /*
+ * mealdue: return true if we have food and should eat it now.  Weak
+ * costs a hero of Rogue 3.4 nothing, and a meal there restarts the
+ * whole 1000 turns to hunger, so eating when only hungry wastes
+ * 150 turns of each ration: wait for weak.
+ */
+
+mealdue ()
+{ return (larder > 0 && (version < RV36A ? weak () : hungry ())); }
+
+/*
  * havefood: return true if we have more than 'n' foods, modified
  * by the genetic variable k_food (higher values of k_food mean this
  * routine returns true less often).

@@ -350,7 +350,8 @@ register char *mess, *mend;
       break;
 
     case 'g':
-      if (MATCH("getting hungry")) echoit=0;
+      if (MATCH("getting hungry"))
+      { echoit=0; if (version < RV36A && !hunger34) Ms[0] = hunger34 = 'H'; }
       else if (MATCH("getting the munchies")) echoit=0;
       else unknown++;
       break;
@@ -604,7 +605,8 @@ register char *mess, *mend;
       /* Rogue 5.4, a blind hero searching: a secret door, passage or trap */
       else if (MATCH("you found *")) ;
       else if (MATCH("you are starting to feel weak")) echoit=0;
-      else if (MATCH("you are weak from hunger")) {echoit=0; eatnow ();}
+      else if (MATCH("you are weak from hunger"))
+      { echoit=0; if (version < RV36A) Ms[0] = hunger34 = 'W'; eatnow (); }
       else if (MATCH("you are being held")) beingheld=30;
       else if (MATCH("you can move again")) echoit=0;
       else if (MATCH("you are still stuck *")) nametrap (BEARTRP,HERE);
@@ -724,7 +726,8 @@ register char *mess, *mend;
         { infer (potion, "monster detection"); } }
       else if (MATCH("you are transfixed")) ;
       else if (MATCH("you are frozen")) washit ("ice monster");
-      else if (MATCH("you faint")) {echoit=0; if (version<RV36A) eatnow ();}
+      else if (MATCH("you faint"))
+      { echoit=0; if (version < RV36A) { Ms[0] = hunger34 = 'F'; eatnow (); } }
       else if (MATCH("you freak out")) echoit = 0;
       else if (MATCH("you fell into a trap!")) ;
       else if (MATCH("yum*")) echoit=0;
