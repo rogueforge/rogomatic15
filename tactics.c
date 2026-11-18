@@ -31,34 +31,16 @@ handlearmor ()
   /* Only check when armor status is different */
   if (!newarmor || cursedarmor) return (0);
 
-  /* 
-   * Pick the armor we want to wear. If we are worried about rust monster
-   * we wear the second best armor, but if we wont see any rust monsters,
-   * if our armor is too good for a rust monster to hit it, or we have a
-   * ring of maintain armor, then we should wear our best armor.  On
-   * levels 13-18 we wear our second best no matter what.
+  /*
+   * Pick the armor we want to wear: our best.  (We wore the second best
+   * on levels 8 to 18 to keep the best from rust, and met the trolls of
+   * those levels in it; we take it off when a rust monster or aquator is
+   * in sight instead, below and in battlestations.)
    */
    
   obj = havearmor (1, NOPRINT, ANY);		/* Get best armor */
 
   if (obj == NONE) return (0);
-
-  /*
-   * PC Rogue has no rust trap, and an aquator takes one point a hit; its
-   * trolls, on levels 12-18, take a hero in second best armor apart.
-   */
-  if (version != RV55A &&
-      Level > (version < RV42A ? 8 : 7) && Level < 19 && 
-      wearing ("maintain armor") == NONE &&
-      willrust (obj) &&
-      itemis (obj, KNOWN))
-  { obj = NONE;
-    if (Level<13)		obj = havearmor (1, NOPRINT, RUSTPROOF);
-    if (Level<13 && obj==NONE)	obj = havearmor (3, NOPRINT, ANY);
-    if (obj==NONE)		obj = havearmor (2, NOPRINT, ANY);
-    /* No spare: rust stops at class 9, still better than none (10) */
-    if (obj==NONE)		obj = havearmor (1, NOPRINT, ANY);
-  }
     
   /* If  the new armor is really bad, then don't bother wearing any */
   if (obj != NONE && armorclass (obj) > 9 && itemis (obj, KNOWN))
