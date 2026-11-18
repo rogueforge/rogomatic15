@@ -53,11 +53,14 @@ handlearmor ()
   /*
    * Nor while the rust monster we took our armor off for is still in
    * sight: we put it back on, battlestations took it off again, and so
-   * on until the game's turns ran out (seed 733846 of Rogue 3.6).
+   * on until the game's turns ran out (seed 733846 of Rogue 3.6).  Awake
+   * or not: one that cannot reach us (diagonal to us from a doorway)
+   * stands still, looks asleep, then awake, and the armor went on and off
+   * 470,000 commands (seed 956759 of Rogue 3.4).
    */
   if (obj != NONE && currentarmor == NONE && willrust (obj) &&
       wearing ("maintain armor") == NONE &&
-      (seeawakemonster ("rust monster") || seeawakemonster ("aquator")))
+      (seemonster ("rust monster") || seemonster ("aquator")))
   { return (0); }
 
   /* Debugging */

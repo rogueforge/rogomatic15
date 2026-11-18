@@ -258,7 +258,9 @@ int   onat;                             /* 0 ==> Wait for waitstr
           pcwindow = 1;			/* what follows is the window */
         }
       }
-      else if (ch >= ' ') m2 = "More--";
+      /* A window's "--More--" comes all in one piece: a cursor move
+         between "More" and a wall's "--" is no window (and froze our map) */
+      else m2 = "More--";
       /* and " Cont " in the middle of a message longer than the screen */
       if (ch == *m3)
       { if (*++m3 == 0)
