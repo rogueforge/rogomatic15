@@ -8,6 +8,8 @@
 
 # include <curses.h>
 # include <ctype.h>
+# include <stdlib.h>
+# include <string.h>
 # include "types.h"
 # include "globals.h"
 
@@ -39,6 +41,7 @@ newlevel ()
   trapr = trapc = NONE;			/* Old traps are gone */
   foundarrowtrap = foundtrapdoor = 0;   /* Old traps are gone */
   teleported = 0;			/* Not teleported yet */
+  memset (telused, 0, sizeof (telused));
   attempt = 0;				/* Haven't search for doors yet */
   usesynch = 0;				/* Force a new inventory */
   compression = Level < 13;		/* Set move compression */
@@ -692,7 +695,8 @@ register int row, col;
  */
 
 teleport ()
-{ register int r = atrow0, c = atcol0;
+{ register int r, c;
+  int found = 0, single, far;
 
   goalr = goalc = NONE; setnewgoal ();
 
@@ -701,14 +705,36 @@ teleport ()
   if (movedir >= 0 && movedir < 8 && !confused)
   { teleported++;
 
-    while (r > 1 && r < 23 && c > 0 && c < 79)
-    { if (onrc (WALL | DOOR | HALL, r, c)) break;
-      if (onrc (TRAP, r, c))
-      { if (!onrc (ARROW|DARTRAP|GASTRAP|BEARTRP|TRAPDOR|TELTRAP|WATERAP, r, c))
-          saynow ("Assuming teleport trap at %d, %d", r, c);
-	break;
-      }
-      r += deltr[movedir]; c += deltc[movedir];
+    /*
+     * Find the trap that sent us off: the first trap along our move, or
+     * the square of a single step, and name it.  We looked from the square
+     * we stood on, which a door or passage ended before it began, and
+     * a trap found was only announced, never named.  Exploring, a trap
+     * of no known kind is only dear to cross, not barred: a hero of
+     * Rogue 4.22 stepped onto one teleport trap 22 times on level 11,
+     * another 8 times (seed 9804004).  Only a move that took us more than
+     * a square counts: a step that went astray is no teleport trap.
+     */
+    single = isdigit (*lastcmd) ? atoi (lastcmd) == 1 :
+             (*lastcmd && strchr ("hjklyubn", *lastcmd) != NULL);
+    far = max (abs (atrow - atrow0), abs (atcol - atcol0)) > 1;
+
+    for (r = atrow0 + deltr[movedir], c = atcol0 + deltc[movedir];
+         r > 1 && r < 23 && c > 0 && c < 79 && !onrc (WALL, r, c);
+         r += deltr[movedir], c += deltc[movedir])
+    { if (onrc (TRAP, r, c)) { found = 1; break; } }
+
+    if (!found && single)
+    { r = atrow0 + deltr[movedir]; c = atcol0 + deltc[movedir];
+      found = (r > 1 && r < 23 && c > 0 && c < 79);
+    }
+
+    if (found && far &&
+        !onrc (ARROW|DARTRAP|GASTRAP|BEARTRP|TRAPDOR|WATERAP, r, c))
+    { if (!onrc (TELTRAP, r, c))
+        saynow ("Assuming teleport trap at %d, %d", r, c);
+      setrc (CANGO | TRAP | TELTRAP, r, c);
+      if (telused[r][c] < 100) telused[r][c]++;
     }
   }
   if (movedir == NOTAMOVE && functionchar (lastcmd) == 'r')

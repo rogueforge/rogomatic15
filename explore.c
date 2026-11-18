@@ -20,6 +20,13 @@ extern int stuckeyes;		/* strategy.c: stuck long, see unstick */
 	    timestosearch)
 
 static int expDor, expavoidval;
+
+/*
+ * A teleport trap that has sent us off three times on this level is a
+ * wall to every way we make (but runvalue, getting away): it only ever
+ * puts us back where we were coming from.
+ */
+# define TELAVOID(r,c,v) (telused[r][c] >= 3 ? INFINITY : (v))
 static int avdmonsters[24][80];
 
 int connect[9][4] = {
@@ -113,7 +120,7 @@ int r, c, depth, *val, *avd, *cont;
   *avd = onrc (SAFE, r, c)    ? 0 :
 	 onrc (ARROW, r, c)   ? 50 :
          onrc (TRAPDOR, r, c) ? 175 :
-         onrc (TELTRAP, r, c) ? 50 :
+         onrc (TELTRAP, r, c) ? TELAVOID (r, c, 50) :
          onrc (GASTRAP, r, c) ? 50 :
          onrc (BEARTRP, r, c) ? 50 :
          onrc (DARTRAP, r, c) ? 200 :
@@ -141,7 +148,7 @@ int r, c, depth, *val, *avd, *cont;
   *avd = onrc (SAFE, r, c)    ? 0 :
 	 onrc (ARROW, r, c)   ? 50 :
          onrc (TRAPDOR, r, c) ? 175 :
-         onrc (TELTRAP, r, c) ? 50 :
+         onrc (TELTRAP, r, c) ? TELAVOID (r, c, 50) :
          onrc (GASTRAP, r, c) ? 50 :
          onrc (BEARTRP, r, c) ? 50 :
          onrc (DARTRAP, r, c) ? 200 :
@@ -328,7 +335,7 @@ int r, c, depth, *val, *avd, *cont;
   *avd = onrc (SAFE, r, c)    ? 0 :
 	 onrc (ARROW, r, c)   ? 50 :
          onrc (TRAPDOR, r, c) ? 175 :
-         onrc (TELTRAP, r, c) ? 50 :
+         onrc (TELTRAP, r, c) ? TELAVOID (r, c, 50) :
          onrc (GASTRAP, r, c) ? 50 :
          onrc (BEARTRP, r, c) ? 50 :
          onrc (DARTRAP, r, c) ? 200 :
@@ -578,7 +585,7 @@ int *val, *avd, *cont;
   a = onrc (SAFE|DOOR|STAIRS|HALL, r, c) ? 0 :
       onrc (ARROW, r, c)   ? 50 :
       onrc (TRAPDOR, r, c) ? INFINITY : /* don't try to explore a trapdoor WEL*/
-      onrc (TELTRAP, r, c) ? 100 :
+      onrc (TELTRAP, r, c) ? TELAVOID (r, c, 100) :
       onrc (GASTRAP, r, c) ? 50 :
       onrc (BEARTRP, r, c) ? 50 :
       onrc (DARTRAP, r, c) ? 200 :
@@ -747,7 +754,7 @@ int *val, *avd, *cont;
   a = onrc (SAFE, r, c)    ? 0 :
       onrc (ARROW, r, c)   ? 50 :
       onrc (TRAPDOR, r, c) ? INFINITY :	/* WEL */
-      onrc (TELTRAP, r, c) ? 50 :
+      onrc (TELTRAP, r, c) ? TELAVOID (r, c, 50) :
       onrc (GASTRAP, r, c) ? 50 :
       onrc (BEARTRP, r, c) ? 50 :
       onrc (DARTRAP, r, c) ? 200 :
@@ -1043,7 +1050,7 @@ int r, c, depth, *val, *avd, *cont;
   *avd = onrc (SAFE, r, c)    ? 0 :
 	 onrc (TRAPDOR | BEARTRP | GASTRAP, r, c) ? INFINITY :
 	 onrc (ARROW, r, c)   ? 50 :
-         onrc (TELTRAP, r, c) ? 50 :
+         onrc (TELTRAP, r, c) ? TELAVOID (r, c, 50) :
          onrc (DARTRAP, r, c) ? 200 :
          onrc (WATERAP, r, c) ? 50 :
          onrc (MONSTER, r, c) ? 150 :

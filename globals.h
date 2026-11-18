@@ -139,6 +139,7 @@ extern struct mapguard scrmapguard; /* attribute flags for squares */
 extern int slowed;		/* True if we recently slowed a monster */
 extern int stairrow,staircol;	/* Where is the staircase */
 extern int teleported;		/* times teleported on this level */
+extern char telused[24][80];	/* times each teleport trap sent us off */
 extern int terse;		/* True if in terse mode */
 extern int transparent;		/* True ==> user mode */
 extern int trapc;		/* Col of last trap */

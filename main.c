@@ -240,6 +240,7 @@ int   slowed = 0;		/* True ==> recently zapped w/slow monster */
 int   stairrow, staircol;	/* Position of stairs on this level */
 int   startecho = 0;		/* True ==> turn on echoing on startup */
 int   teleported = 0;		/* # times teleported this level */
+char  telused[24][80];		/* # times each teleport trap sent us off */
 int   terse = 0;		/* True ==> terse mode */
 int   transparent = 0;		/* True ==> user command mode */
 int   trapc = NONE;		/* Location of arrow trap, this level (col) */
