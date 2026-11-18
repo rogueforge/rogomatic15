@@ -721,9 +721,13 @@ restup ()
     command (T_RESTING, "100s"); return (1); }  
 
   /* If we are well, return.  On levels 1-3 rest to 90%: one blow there
-   * (a hobgoblin's 1d8) is most of what we have */
+   * (a hobgoblin's 1d8) is most of what we have.  No more than all we
+   * can have: a hero of Rogue 3.4 drained by a wraith to 6 hit points,
+   * fainting with no food, rested on level 17 for 6,000 turns (seed
+   * 978575), to 8 */
   if (Level <= 3 ? Hp >= percent (Hpmax, 90) :
-      Hp >= max (8, percent (Hpmax, between (Explev*10+k_rest-50, 40, 80))))
+      Hp >= min (Hpmax,
+                 max (8, percent (Hpmax, between (Explev*10+k_rest-50, 40, 80)))))
   { unrest ();  return (0); }
 
   /*
