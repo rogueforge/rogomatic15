@@ -1498,9 +1498,17 @@ dropjunk ()
     return (1);
 
   /*
-   * No corner to drop it in (a maze, or a corridor): throw it away.  Where
-   * it comes down is marked as junk's place, as a corner we drop it in
-   * is, or we go and pick it up again, and throw it again, for ever.
+   * In a corridor or a maze, drop it where we stand: thrown, it comes down
+   * on the way on or out (from a dead end, the only square beside us), and
+   * we pick it up again as we go.  Left here, it stays behind.
+   */
+  if (obj != NONE && on (HALL) && drop (obj))
+    return (1);
+
+  /*
+   * No corner to drop it in: throw it away.  Where it comes down is
+   * marked as junk's place, as a corner we drop it in is, or we go and
+   * pick it up again, and throw it again, for ever.
    */
   if (obj != NONE)
   { static char look[] = { 0, ':', '!', '?', '/', '=', ')', ')', ')', ']', ',' };
