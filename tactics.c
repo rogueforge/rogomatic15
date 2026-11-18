@@ -753,6 +753,15 @@ restup ()
   if (climbing () && stairrow != NONE && goupstairs (RUNNING))
     return (1);
 
+  /*
+   * And with no stairs in sight, every turn sat here brings the medusas,
+   * jabberwocks and griffins of the deep levels to us: started on level
+   * 26 with the Amulet, heroes of PC Rogue rested a quarter of their
+   * commands and climbed two levels.  Rest only when low; else look on.
+   */
+  if (climbing () && Hp >= percent (Hpmax, 40))
+  { unrest (); return (0); }
+
   display ("Resting up...");
 
   /*
