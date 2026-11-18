@@ -744,6 +744,10 @@ restup ()
   /* Dont rest when we havent enough to eat */
   if (hungry ()) return (0);
 
+  /* Climbing out with the Amulet: the stairs are a better rest than here */
+  if (climbing () && stairrow != NONE && goupstairs (RUNNING))
+    return (1);
+
   display ("Resting up...");
 
   /*

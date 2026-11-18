@@ -158,7 +158,9 @@ register int movetype;
 
   /* How many times do we wish to search each square before moving? */
   /* Search up to k times if 2 or more foods and deeper than level 6 */
-  searchit = max (0, min (k_srch/20, min (larder - 1, Level - 6)));
+  /* Climbing out with the Amulet, search for nothing on the way */
+  searchit = climbing () ? 0 :
+             max (0, min (k_srch/20, min (larder - 1, Level - 6)));
 
   /* The map may have changed since the path was found. */
   if (!onrc (CANGO, r, c))

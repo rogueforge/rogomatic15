@@ -398,6 +398,9 @@ int   tomonster ()
     /* Never go looking for PC Rogue's slime: every miss makes another */
     if (version == RV55A && monchar == 'S') continue;
 
+    /* Climbing out with the Amulet, wake no one: fight only those who come */
+    if (climbing () && mlist[i].q != AWAKE) continue;
+
     /* Handle teleporter scroll after hold monster scroll, */
     /* the monster is still shown on the screen at the old location. */
     /* Do not consider this monster after teleport. */
@@ -539,7 +542,8 @@ char c;
 
 aftermelee ()
 { 
-  if (foughtmonster > 0)
+  /* Climbing out with the Amulet, wait for no one */
+  if (foughtmonster > 0 && !climbing ())
   { lyinginwait = 1;  
     command (T_RESTING, "s");
     dwait (D_BATTLE, "Aftermelee: waiting for %d rounds.", foughtmonster);
@@ -1176,6 +1180,15 @@ int adj;		/* How many attackers are there? */
 }
 
 /*
+ * climbing: we hold the Amulet, and every turn on the way out is a turn
+ * among the deepest monsters: find the up stairs and go, and little else.
+ */
+
+int climbing ()
+{ return (have (amulet) != NONE);
+}
+
+/*
  * tostuff: if we see something to pick up, go to it. If our pack is full, 
  * try to drop our least useful item. If pack is still full, fail.
  */
@@ -1212,6 +1225,9 @@ int tostuff ()
       { compression = 0;
         continue;
       }
+
+      /* Climbing out with the Amulet, pick up only what is on our way */
+      if (climbing () && dist > 9) continue;
 
       /* Make junk look farther away, but not farther than infinity */
       if (onrc (USELESS, slist[i].srow, slist[i].scol)) dist += 10000;
@@ -1413,6 +1429,11 @@ archery ()
      * of 100 games that never ended, 39 began with arrows at an eye.
      */
     if (version < RV42A && streq (monster, "floating eye"))
+      continue;
+
+    /* Climbing out with the Amulet, shoot only at a nymph: she can steal
+     * the Amulet itself in some Rogues */
+    if (climbing () && !streq (monster, "nymph"))
       continue;
 
     /*
