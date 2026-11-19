@@ -152,7 +152,15 @@ quaffpotion ()
       quaff (obj))
     return (1);
 
-  if ((Str < 700 ||
+  /*
+   * And restore what we have lost before the hard levels, not only when
+   * we are down to 7: heroes of PC Rogue killed by trolls past level 12
+   * had lost 4 points of strength on the way (rattlesnakes, darts, a
+   * potion of poison), those who went past 18 one; their strength at
+   * level 13 was 13 against 17.  Two points down, or one past level 8,
+   * where the rattlesnakes are mostly behind us.
+   */
+  if ((Str < 700 || Str <= Strmax - 200 || (Level > 8 && Str < Strmax) ||
        (Str != Strmax && (havenamed (potion, "gain strength") != NONE))) &&
       (obj = havenamed (potion, "restore strength")) != NONE &&
       quaff (obj))
