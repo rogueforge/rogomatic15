@@ -8,6 +8,7 @@
 
 # include <curses.h>
 # include <ctype.h>
+# include <string.h>
 # include "types.h"
 # include "globals.h"
 
@@ -1072,37 +1073,72 @@ int wieldreply ()
 
 /*
  * rampage: read a scroll of genocide.
+ *
+ * Name the monster that kills most deep down, from the live loops'
+ * deaths (2026-11-18), by version: above level 15 what kills most below
+ * 15, and from 15 on what kills most below 20.  A hero who cannot get
+ * past 15 has lost anyway; the scroll is for the deep levels.  Below 15
+ * that is the stalkers and xorns (phantoms from 5.3 on, trolls in 4.22,
+ * 5.2 and PC Rogue); below 20 the umber hulks, griffins and medusas.
+ * Climbing in PC Rogue, what killed heroes started on level 26 with the
+ * Amulet.  Then the old list, as before.
  */
- 
-rampage ()
-{ char monc;
 
-  /* Check the next monster in the list, we may not fear him */ 
-  while (monc = *genocide)
-  { /* Do not waste genocide on stalkers if we have the right ring */
-    if ((streq (monname (monc), "invisible stalker") ||
-         streq (monname (monc), "phantom")) &&
-        havenamed (ring, "see invisible") != NONE)
-    { genocide++; }
+static char *genolist ()
+{ static char *l34[2] = { "XIUTF", "UXDIV" };
+  static char *l36[2] = { "IXUTF", "UXDIV" };
+  static char *l42[2] = { "TXIUP", "UPXDI" };
+  static char *l52[2] = { "TXIUP", "UPXDI" };
+  static char *l53[2] = { "PTUMF", "GMUJD" };
+  static char *l54[2] = { "PTUMG", "GMUJD" };
+  static char *l55[2] = { "TPGUM", "GMUPJ" };
+  int deep = (Level >= 15);
 
-    /* Do not waste genocide on rusties if we have the right ring */
-    else if ((streq (monname (monc), "rust monster") || 
-              streq (monname (monc), "aquator")) &&
-             havenamed (ring, "maintain armor") != NONE)
-    { genocide++; }
-    
-    /* No fancy magic for this monster, use the genocide scroll */
-    else break;
+  if (version == RV55A && have (amulet) != NONE) return ("MGJDU");
+  switch (version)
+  { case RV34A: return (l34[deep]);
+    case RV36A: return (l36[deep]);
+    case RV42A: return (l42[deep]);
+    case RV52A: case RV52B: return (l52[deep]);
+    case RV53A: return (l53[deep]);
+    case RV54A: return (l54[deep]);
+    case RV55A: return (l55[deep]);
   }
+  return ("");
+}
+
+rampage ()
+{ char monc = 0, *l;
+  int pass;
+
+  /* The list for our depth, then the old one, skipping what is gone */
+  for (pass = 0; pass < 2 && !monc; pass++)
+    for (l = pass ? genocide : genolist (); *l; l++)
+    { if (strchr (genocided, *l)) continue;
+
+      /* Do not waste genocide on stalkers if we have the right ring */
+      if ((streq (monname (*l), "invisible stalker") ||
+           streq (monname (*l), "phantom")) &&
+          havenamed (ring, "see invisible") != NONE)
+        continue;
+
+      /* Do not waste genocide on rusties if we have the right ring */
+      if ((streq (monname (*l), "rust monster") ||
+           streq (monname (*l), "aquator")) &&
+          havenamed (ring, "maintain armor") != NONE)
+        continue;
+
+      monc = *l; break;
+    }
 
   /* If we found a monster, send his character, else send ESC */
   if (monc)
-  { saynow ("About to rampage against %s", monname (monc));
+  { int n = strlen (genocided);
+    saynow ("About to rampage against %s", monname (monc));
     sendnow (" %c;", monc);	/* Send the monster */
 
     /* Add to the list of 'gone' monsters */
-    sprintf (genocided, "%s%c", genocided, monc);
-    genocide++;
+    if (n < 98) { genocided[n] = monc; genocided[n+1] = '\0'; }
   }
   else
   { dwait (D_ERROR, "Out of monsters to genocide!");
