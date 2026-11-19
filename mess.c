@@ -725,7 +725,7 @@ register char *mess, *mend;
       else if (MATCH("you have a * feeling for a moment"))
       { if (version == RV42A || version == RV52A)
         { infer (potion, "monster detection"); } }
-      else if (MATCH("you are transfixed")) ;
+      else if (MATCH("you are transfixed")) washit ("floating eye");
       else if (MATCH("you are frozen")) washit ("ice monster");
       else if (MATCH("you faint"))
       { echoit=0; if (version < RV36A) { Ms[0] = hunger34 = 'F'; eatnow (); } }

@@ -86,7 +86,7 @@ int   r, c;
 }
 
 /*
- * sleepingeye: Is there a floating eye not known to be awake on (r,c)?
+ * sleepingeye: Is there an eye (isfreezer) not known to be awake on (r,c)?
  */
 
 sleepingeye (r, c)
@@ -95,8 +95,7 @@ int   r, c;
 
   for (i = 0; i < mlistlen; ++i)
     if (mlist[i].mcol == c && mlist[i].mrow == r)
-      return (mlist[i].q != AWAKE &&
-              streq (monname (mlist[i].chr), "floating eye"));
+      return (mlist[i].q != AWAKE && isfreezer (monname (mlist[i].chr)));
 
   return (0);
 }
@@ -310,15 +309,17 @@ register char *monster;
 /*
  * isfreezer: Return true if each hit of the monster holds us where we
  * stand: the floating eye up to Rogue 5.2, the ice monster in Rogue 5.3
- * (5.3 made the eye an emu).  Each hit adds two or three turns, and from
- * Rogue 5.2 on a hero who is held is no longer running, so it hits him
- * with four more to hit: from armor class 6 on, two holds in three last
- * until we starve or, in 5.3, die of hypothermia.
+ * and 5.4 (5.3 made the eye an emu; PC Rogue's ice monster freezes us
+ * only with its breath, for at most twenty turns, and its blows free us).
+ * Each hit adds two or three turns, and from Rogue 4.22 on a hero who is
+ * held is no longer running, so it hits him with four more to hit: from
+ * armor class 6 on, two holds in three last until we starve or, in 5.3
+ * and 5.4, die of hypothermia.
  */
 
 isfreezer (monster)
 register char *monster;
 {
   if (version < RV53A) return (streq (monster, "floating eye"));
-  return (streq (monster, "ice monster"));
+  return (version != RV55A && streq (monster, "ice monster"));
 }

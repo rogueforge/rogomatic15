@@ -294,9 +294,9 @@ int   fightmonster ()
         /*
          * An eye that is awake transfixes us each time it attacks,
          * and can keep us that way until we starve.  Kill it first.
-         * So with the ice monster of Rogue 5.3 (isfreezer).
+         * So with the ice monster of Rogue 5.3 and 5.4 (isfreezer).
          */
-        else if (streq (monster, "floating eye"))
+        else if (isfreezer (monster))
         { howmean = EYEFIRST;
         }
 	/* If he is adjacent and the worst monster yet, save him */
