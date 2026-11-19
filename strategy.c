@@ -1047,6 +1047,18 @@ int adj;		/* How many attackers are there? */
       (slowed = 5))
     return (point (obj, mdir));
 
+  /*
+   * A medusa's gaze is lost to a wand of cancellation: zap her before it
+   * finds us, while she is still some way off.  Once we are confused it
+   * has done its work.  (Rogue 5.3 on and PC Rogue: the gaze needs a
+   * medusa not cancelled.)
+   */
+  if (mdir != NONE && !cancelled && !confused && streq (monster, "medusa") &&
+      (m == NONE || mlist[m].q != ASLEEP) &&
+      (obj = havewand ("cancellation")) != NONE &&
+      (cancelled = 10))
+    return (point (obj, mdir));
+
   if (mdir != NONE && !cancelled && turns == 0 &&
       (streq (monster, "wraith") ||
        streq (monster, "vampire") ||

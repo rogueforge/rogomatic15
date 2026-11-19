@@ -223,6 +223,34 @@ int   onat;                             /* 0 ==> Wait for waitstr
       quiet = 0;
     }
 
+    /*
+     * Starting a game, a message can wait at a " More " before our "v;"
+     * is read (PC Rogue, with a monster beside us from the first turn,
+     * a medusa's gaze): Rogue throws away every key but a space while
+     * it waits, our "v;" with them, and we waited for the version for
+     * good.  Once Rogue has waited ten looks with the prompt on top,
+     * answer it and ask again.
+     */
+    if (!replaying && resent < 20 && strcmp (waitstr, "ersion ") == 0)
+    { fd_set fds;
+      struct timeval tv;
+      int ready;
+
+      FD_ZERO (&fds); FD_SET (fileno (frogue), &fds);
+      tv.tv_sec = 0; tv.tv_usec = 20000;
+      ready = select (fileno (frogue) + 1, &fds, NULL, NULL, &tv);
+      if (ready < 0 && errno == EINTR) continue;	/* A signal: look again */
+      if (ready == 0)
+      { if (!roguewaiting ()) quiet = 0;
+        else if (++quiet >= 10 && strstr (screen[0], "More") != NULL)
+        { quiet = 0; resent++;
+          sendnow (" v;");
+        }
+        continue;
+      }
+      quiet = 0;
+    }
+
     ch = getroguetoken ();
 
     /* If message ends in "(* for list): ", call terpmes */

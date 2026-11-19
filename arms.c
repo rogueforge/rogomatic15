@@ -406,8 +406,10 @@ int i;
       class = 0;
 
     else
-    { class = (havefood (1) ? 1000 : 0) + 
-             (Level > 17 ? 850 : Level > 12 ? 700 : 300);
+    { /* Climbing with the Amulet, its best use: in PC Rogue the monsters
+       * that see us do not start after us (monsters.c, R_STEALTH) */
+      class = (havefood (1) ? 1000 : 0) + 
+             (Level > 17 || climbing () ? 850 : Level > 12 ? 700 : 300);
     }
   }
 
