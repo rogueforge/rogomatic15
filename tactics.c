@@ -309,9 +309,13 @@ readscroll ()
    * Magic mapping: on the way down, only a spare one, keeping one for the
    * climb with the Amulet, where no new scrolls come and the map shows the
    * up stairs at once; climbing, on a level whose stairs we have not seen.
+   * And on the Amulet's level before we have it: the hunt for it there
+   * is where most heroes who come that deep die (13 of 25 in PC Rogue),
+   * the map shows every room to look in, and the climb starts from the
+   * stairs it shows.
    */
   if (Level != didreadmap && Level > 12 &&
-      (climbing () ?
+      (climbing () || Level >= 26 ?
        (stairrow == NONE && (obj = havenamed (rscroll, "magic mapping")) != NONE) :
        (obj = havemult (rscroll, "magic mapping", 2)) != NONE))
     return (reads (obj));

@@ -374,8 +374,24 @@ register char *mess, *mend;
       else if (MATCH("ice *")) ;
       else if (MATCH("identify what*")) echoit=0;
       else if (MATCH("item:*")) echoit=0;
-      /* We asked to wield or throw what we already use: look again */
-      else if (MATCH("in use")) usesynch = 0;
+      /*
+       * We asked to wield or throw what we already use: look again.  But
+       * asked to wield a weapon, it is the one in our hand, as wieldreply
+       * noted, whatever our last look at the pack said, and another look
+       * may lose it again.  In PC Rogue a sword shown with garbage for the
+       * monster it slays left the long sword in hand out of our inventory,
+       * each look after the wield lost it again, and we asked to wield it
+       * nearly 50,000 times until we gave up (seeds 1024981, 1026550).
+       */
+      else if (MATCH("in use"))
+      { if (functionchar (lastcmd) == 'w' && currentweapon != NONE &&
+            (inven[currentweapon].type == hitter ||
+             inven[currentweapon].type == thrower ||
+             inven[currentweapon].type == missile))
+          usesynch = 1;
+        else
+          usesynch = 0;
+      }
       else if (MATCH("illegal command*")) { echoit=0; illcmd=1; }
       else if (MATCH("i see no way*"))
       { unset (STAIRS); findstairs (atrow, atcol); }
