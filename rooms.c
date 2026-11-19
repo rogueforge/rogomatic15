@@ -41,6 +41,7 @@ newlevel ()
   trapr = trapc = NONE;			/* Old traps are gone */
   foundarrowtrap = foundtrapdoor = 0;   /* Old traps are gone */
   teleported = 0;			/* Not teleported yet */
+  rustseen = 0;				/* No rusties seen here yet */
   memset (telused, 0, sizeof (telused));
   attempt = 0;				/* Haven't search for doors yet */
   usesynch = 0;				/* Force a new inventory */

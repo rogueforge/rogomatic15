@@ -239,6 +239,7 @@ int   singlestep = 0;		/* True ==> go one turn */
 int   slowed = 0;		/* True ==> recently zapped w/slow monster */
 int   stairrow, staircol;	/* Position of stairs on this level */
 int   startecho = 0;		/* True ==> turn on echoing on startup */
+int   rustseen = 0;		/* a rust monster or aquator seen on this level */
 int   teleported = 0;		/* # times teleported this level */
 char  telused[24][80];		/* # times each teleport trap sent us off */
 int   terse = 0;		/* True ==> terse mode */

@@ -1074,25 +1074,25 @@ int wieldreply ()
 /*
  * rampage: read a scroll of genocide.
  *
- * Name the monster that kills most deep down, from the live loops'
- * deaths (2026-11-18), by version: above level 15 what kills most below
- * 15, and from 15 on what kills most below 20.  A hero who cannot get
- * past 15 has lost anyway; the scroll is for the deep levels.  Below 15
- * that is the stalkers and xorns (phantoms from 5.3 on, trolls in 4.22,
- * 5.2 and PC Rogue); below 20 the umber hulks, griffins and medusas.
+ * Name the monster that kills most deep down: from the live loops'
+ * deaths (2026-11-18), what kills most below level 20, by version, and
+ * nearer the bottom what kills most from where we are: below 22, and
+ * below 24.  A scroll spent on what stops weaker heroes earlier helps
+ * games that are lost anyway; this one is for the games that could win.
+ * Deeper, the dragons, purple worms and jabberwocks count for more.
  * Climbing in PC Rogue, what killed heroes started on level 26 with the
  * Amulet.  Then the old list, as before.
  */
 
 static char *genolist ()
-{ static char *l34[2] = { "XIUTF", "UXDIV" };
-  static char *l36[2] = { "IXUTF", "UXDIV" };
-  static char *l42[2] = { "TXIUP", "UPXDI" };
-  static char *l52[2] = { "TXIUP", "UPXDI" };
-  static char *l53[2] = { "PTUMF", "GMUJD" };
-  static char *l54[2] = { "PTUMG", "GMUJD" };
-  static char *l55[2] = { "TPGUM", "GMUPJ" };
-  int deep = (Level >= 15);
+{ static char *l34[3] = { "UXDIV", "UDXIP", "UDXPI" };
+  static char *l36[3] = { "UXDIV", "UDXIV", "UDXIP" };
+  static char *l42[3] = { "UPXDI", "PUDXI", "PUDXI" };
+  static char *l52[3] = { "UPXDI", "PDUXI", "PDUXI" };
+  static char *l53[3] = { "GMUJD", "GJDMU", "DJGMU" };
+  static char *l54[3] = { "GMUJD", "GJMDU", "JGMDU" };
+  static char *l55[3] = { "GMUPJ", "GMJUD", "JMGDU" };
+  int deep = (Level >= 24) ? 2 : (Level >= 22) ? 1 : 0;
 
   if (version == RV55A && have (amulet) != NONE) return ("MGJDU");
   switch (version)

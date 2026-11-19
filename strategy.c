@@ -63,6 +63,11 @@ int   strategize ()
   /* ----------------------- Production Rules --------------------------- */
 
 
+  if (!rustseen && (seemonster ("aquator") || seemonster ("rust monster")))
+  { rustseen = 1;		/* For plunge: a level to get off */
+    newarmor = 1;		/* and handlearmor: a spare to put on */
+  }
+
   if (fightmonster ())          /* We are under attack! */
     return (1);
 
@@ -980,6 +985,7 @@ int adj;		/* How many attackers are there? */
    */
 
   if (!cursedarmor && currentarmor != NONE &&
+      currentarmor == havearmor (1, NOPRINT, ANY) &&	/* not a spare */
       (seemonster ("rust monster") || seemonster ("aquator")) &&
       live_for (1) &&
       !(cosmic && Level < 8) &&               /* DR UTexas 25 Jan 84 */

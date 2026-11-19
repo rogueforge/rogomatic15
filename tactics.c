@@ -25,6 +25,8 @@
  * Note that leather armor does not rust.
  */
 
+static int rustyspare = 0;	/* Wearing a spare while a rusty is about */
+
 handlearmor ()
 { int obj;
 
@@ -41,6 +43,20 @@ handlearmor ()
   obj = havearmor (1, NOPRINT, ANY);		/* Get best armor */
 
   if (obj == NONE) return (0);
+
+  /*
+   * A rust monster or aquator in sight and our best armor would rust: wear
+   * a spare we do not mind rusting while it is about, one that will not
+   * rust if we have it, else our second best, and keep looking until it
+   * has gone and the best can go back on.  With no spare, it comes off.
+   */
+  rustyspare = 0;
+  if ((seemonster ("rust monster") || seemonster ("aquator")) &&
+      willrust (obj) && wearing ("maintain armor") == NONE)
+  { int spare = havearmor (1, NOPRINT, RUSTPROOF);
+    if (spare == NONE) spare = havearmor (2, NOPRINT, ANY);
+    if (spare != NONE) { obj = spare; rustyspare = 1; }
+  }
     
   /* If  the new armor is really bad, then don't bother wearing any */
   if (obj != NONE && armorclass (obj) > 9 && itemis (obj, KNOWN))
@@ -48,7 +64,8 @@ handlearmor ()
 
   /* If we are wearing the right armor, then dont bother */
   if (obj == currentarmor)
-  { newarmor = 0; return (0); }
+  { if (!rustyspare) newarmor = 0;	/* A spare: look again each turn */
+    return (0); }
 
   /*
    * Nor while the rust monster we took our armor off for is still in
@@ -58,7 +75,7 @@ handlearmor ()
    * stands still, looks asleep, then awake, and the armor went on and off
    * 470,000 commands (seed 956759 of Rogue 3.4).
    */
-  if (obj != NONE && currentarmor == NONE && willrust (obj) &&
+  if (obj != NONE && currentarmor == NONE && willrust (obj) && !rustyspare &&
       wearing ("maintain armor") == NONE &&
       (seemonster ("rust monster") || seemonster ("aquator")))
   { return (0); }
@@ -587,6 +604,24 @@ plunge ()
       godownstairs (NOTRUNNING))
   { if (!on (STAIRS)) saynow ("Plunge mode!!!");
     return (1);
+  }
+
+  /*
+   * An aquator or rust monster on this level, armor of ours that rusts,
+   * and nothing to save it: no ring of maintain armor, and no spare suit
+   * to wear while it is about (see handlearmor).  On down, rather than
+   * meet it again in the dark, where it strikes before we can take our
+   * armor off.
+   */
+  { int arm = havearmor (1, NOPRINT, ANY);
+    if (rustseen && arm != NONE && willrust (arm) &&
+        wearing ("maintain armor") == NONE &&
+        havenamed (ring, "maintain armor") == NONE &&
+        havearmor (2, NOPRINT, ANY) == NONE &&
+        godownstairs (NOTRUNNING))
+    { if (!on (STAIRS)) saynow ("Rusty level, going down");
+      return (1);
+    }
   }
 
   if (aggravated && godownstairs (NOTRUNNING))
