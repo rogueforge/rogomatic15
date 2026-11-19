@@ -879,10 +879,20 @@ readident (name)
 char *name;
 { int obj; char id = '*';	/* Default is "* for list" */
 
+  /*
+   * An identify scroll we did not mean to read as one: our letters had
+   * slipped, and it was not the scroll we chose.  Pick something to
+   * identify now, as for an unknown scroll, rather than stop the game
+   * (a hero of PC Rogue, level 11, after dropping a scroll and picking
+   * it up again, seed 1038959); the pack is looked at again after.
+   */
   if (!replaying && (version < RV53A || version == RV55A) &&
       (nextid < LETTER (0) || nextid > LETTER (invcount))) 
-  { dwait (D_FATAL, "Readident: nextid %d, afterid %d, invcount %d.",
-           nextid, afterid, invcount); }
+  { dwait (D_WARNING, "Readident: nextid %d, afterid %d, invcount %d.",
+           nextid, afterid, invcount);
+    nextid = afterid = LETTER (pickident (NONE));
+    usesynch = 0;
+  }
 
   infer (rscroll, name);		/* Record what kind of scroll this is */
 
@@ -1409,7 +1419,13 @@ char sep;
 
 versiondep ()
 {
-  if (version >= RV53A)		genocide = "DMJGU";
+  /*
+   * PC Rogue: the order the deep levels kill us in.  Started on level 26
+   * with the Amulet, heroes died to the medusa 138 times in 400, the
+   * griffin 92, the jabberwock 71 and the dragon 57.
+   */
+  if (version == RV55A)		genocide = "MGJDU";
+  else if (version >= RV53A)	genocide = "DMJGU";
   else if (version >= RV42A)	genocide = "UDVPX";
   else				genocide = "UXDPW";  
 
