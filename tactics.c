@@ -280,8 +280,15 @@ readscroll ()
       (obj = havenamed (rscroll, "vorpalize weapon")) != NONE)
     return (reads (obj));
 
+  /*
+   * Magic mapping: on the way down, only a spare one, keeping one for the
+   * climb with the Amulet, where no new scrolls come and the map shows the
+   * up stairs at once; climbing, on a level whose stairs we have not seen.
+   */
   if (Level != didreadmap && Level > 12 &&
-       (obj = havenamed (rscroll, "magic mapping")) != NONE)
+      (climbing () ?
+       (stairrow == NONE && (obj = havenamed (rscroll, "magic mapping")) != NONE) :
+       (obj = havemult (rscroll, "magic mapping", 2)) != NONE))
     return (reads (obj));
 
   /* About to read an unknown scroll. We will assure that we have */
