@@ -239,6 +239,10 @@ doresetinv ()
 
 # define xtr(w,b,e,k) {what=(w);xbeg=mess+(b);xend=mend-(e);xknow|=(k);}
 
+/* The name ends with s, n letters long: a shorter name ("A spear") had
+   stlmatch look before the start of the message (ASan, seed 16003) */
+# define endmatch(n,s) (mend-(n) >= mess && stlmatch(mend-(n),(s)))
+
 inventory (msgstart, msgend)
 char *msgstart, *msgend;
 { register char *p, *q, *mess = msgstart, *mend = msgend;
@@ -332,7 +336,7 @@ char *msgstart, *msgend;
   if (mend[-1]=='s') mend--;
 
   /* Now find what we have picked up: */
-  if (stlmatch(mend-4,"food")) {what=food;xknow=KNOWN;}
+  if (endmatch(4,"food")) {what=food;xknow=KNOWN;}
   else if (stlmatch(mess,"amulet")) xtr(amulet,0,0,KNOWN)
   else if (stlmatch(mess,"potion of ")) xtr(potion,10,0,KNOWN)
   else if (stlmatch(mess,"potions of ")) xtr(potion,11,0,KNOWN)
@@ -341,29 +345,29 @@ char *msgstart, *msgend;
   else if (stlmatch(mess,"staff of ")) xtr(wand,9,0,KNOWN)
   else if (stlmatch(mess,"wand of ")) xtr(wand,8,0,KNOWN)
   else if (stlmatch(mess,"ring of "))  xtr(ring,8,0,KNOWN)
-  else if (stlmatch(mend-4,"mail")) xtr(armor,0,0,0)
-  else if (stlmatch(mend-6,"potion")) xtr(potion,0,7,0)
+  else if (endmatch(4,"mail")) xtr(armor,0,0,0)
+  else if (endmatch(6,"potion")) xtr(potion,0,7,0)
   else if (stlmatch(mess,"scroll titled '")) xtr(rscroll,15,1,0)
   else if (stlmatch(mess,"scrolls titled '")) xtr(rscroll,16,1,0)
-  else if (stlmatch(mend-5,"staff")) xtr(wand,0,6,0)
-  else if (stlmatch(mend-4,"wand"))  xtr(wand,0,5,0)
-  else if (stlmatch(mend-4,"ring")) xtr(ring,0,5,0)
+  else if (endmatch(5,"staff")) xtr(wand,0,6,0)
+  else if (endmatch(4,"wand"))  xtr(wand,0,5,0)
+  else if (endmatch(4,"ring")) xtr(ring,0,5,0)
   else if (stlmatch(mess,"apricot")) xtr(food,0,0,KNOWN)
   /* Rogue 3.4 has "A single apricot" */
   else if (stlmatch(mess,"single apricot")) xtr(food,0,0,KNOWN)
-  else if (stlmatch(mend-5,"sword")) xtr(hitter,0,0,0)
-  else if (stlmatch(mend-4,"mace")) xtr(hitter,0,0,0)
-  else if (stlmatch(mend-6,"dagger")) xtr(missile,0,0,0)
-  else if (stlmatch(mend-5,"spear")) xtr(missile,0,0,0)
-  else if (stlmatch(mend-5,"armor")) xtr(armor,0,0,0)
-  else if (stlmatch(mend-3,"arm")) xtr(armor,0,0,0)
-  else if (stlmatch(mend-3,"bow")) xtr(thrower,0,0,0)
-  else if (stlmatch(mend-5,"sling")) xtr(thrower,0,0,0)
-  else if (stlmatch(mend-5,"arrow")) xtr(missile,0,0,0)
-  else if (stlmatch(mend-4,"dart")) xtr(missile,0,0,0)
-  else if (stlmatch(mend-4,"rock")) xtr(missile,0,0,0)
-  else if (stlmatch(mend-4,"bolt")) xtr(missile,0,0,0)
-  else if (stlmatch(mend-8,"shuriken")) xtr(missile,0,0,0)
+  else if (endmatch(5,"sword")) xtr(hitter,0,0,0)
+  else if (endmatch(4,"mace")) xtr(hitter,0,0,0)
+  else if (endmatch(6,"dagger")) xtr(missile,0,0,0)
+  else if (endmatch(5,"spear")) xtr(missile,0,0,0)
+  else if (endmatch(5,"armor")) xtr(armor,0,0,0)
+  else if (endmatch(3,"arm")) xtr(armor,0,0,0)
+  else if (endmatch(3,"bow")) xtr(thrower,0,0,0)
+  else if (endmatch(5,"sling")) xtr(thrower,0,0,0)
+  else if (endmatch(5,"arrow")) xtr(missile,0,0,0)
+  else if (endmatch(4,"dart")) xtr(missile,0,0,0)
+  else if (endmatch(4,"rock")) xtr(missile,0,0,0)
+  else if (endmatch(4,"bolt")) xtr(missile,0,0,0)
+  else if (endmatch(8,"shuriken")) xtr(missile,0,0,0)
   else xtr(strange,0,0,0)
 
   /* Copy the name of the object into a string */
