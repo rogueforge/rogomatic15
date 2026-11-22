@@ -345,6 +345,17 @@ readscroll ()
 	 stlmatch(inven[obj].str, "protect armor")))
     { int obj2 = havearmor (1, NOPRINT, ANY); /* Pick our best armor */
 
+      /*
+       * Not with a rust monster or aquator in sight: battlestations takes
+       * that armor off again before we read, we put it on, and so on until
+       * the turns ran out (seeds 1075411, 1088271 of Rogue 3.4).  Read it
+       * once the rusty has gone.
+       */
+      if (obj2 != NONE && obj2 != currentarmor && willrust (obj2) &&
+          wearing ("maintain armor") == NONE &&
+          (seemonster ("rust monster") || seemonster ("aquator")))
+        return (0);
+
       if (obj2 == currentarmor);
 
       /* Take off the bad stuff */
