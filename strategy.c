@@ -393,7 +393,22 @@ int   fightmonster ()
 
   /* If we are here but have no direction, there was a bug somewhere */
   if (mdir < 0)
-  { dwait (D_BATTLE, "Adjacent, but no direction known!");
+  { /*
+     * We lay in wait, and no monster moved (addmonster would have
+     * stopped the wait): those beside us only diagonally past a corner,
+     * where neither of us can strike, did not come round it, and are
+     * asleep.  Thought awake, they had us wait, step off to shoot and
+     * come back, for good: a troll on a wand (seed 1140509 of PC
+     * Rogue), a yeti in a maze (seed 1107570).
+     */
+    for (i = 0; i < mlistlen; i++)
+    { rr = mlist[i].mrow; cc = mlist[i].mcol;
+      if (max (abs (atrow-rr), abs (atcol-cc)) == 1 &&
+          mlist[i].q != ASLEEP && mlist[i].q != HELD &&
+          !(onrc (CANGO, rr, atcol) && onrc (CANGO, atrow, cc)))
+      { mlist[i].q = ASLEEP; setrc (SLEEPER, rr, cc); }
+    }
+    dwait (D_BATTLE, "Adjacent, but no direction known!");
     return (0);
   }
 
