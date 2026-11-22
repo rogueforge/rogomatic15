@@ -19,6 +19,12 @@ extern int stuckeyes;		/* strategy.c: stuck long, see unstick */
 		(timestosearch - k_door / 5 + 5)) :		\
 	    timestosearch)
 
+/* What is searched for: never more than the count can hold (127, a char):
+   a dead end's (timestosearch + k_door/5) went past it, and its square was
+   searched 500 times and more (seed 990004) */
+# define SEARCHMAX	127
+# define SEARCHESC(r,c)	(min (SEARCHES (r, c), SEARCHMAX))
+
 static int expDor, expavoidval;
 
 /*
@@ -770,7 +776,7 @@ int *val, *avd, *cont;
     register int nc = c + deltc[k];
     if (nr >= 1 && nr <= 22 &&
       nc >= 0 && nc <= 79 &&
-      onrc (PSD, nr, nc) && timessearched[nr][nc] < SEARCHES(nr,nc))
+      onrc (PSD, nr, nc) && timessearched[nr][nc] < SEARCHESC(nr,nc))
     { /* If adjacent square is on the screen */
       /* and if it has PSD set but has not been searched completely */
       /* count useful neighbours */
@@ -950,7 +956,7 @@ secret ()
       (version >= RV53A || !isexplored (atrow, atcol)))
   { setrc (DEADEND, atrow, atcol);
 
-    if ((SEARCHES (atrow, atcol) - timessearched[atrow][atcol]) > 0 &&
+    if ((SEARCHESC (atrow, atcol) - timessearched[atrow][atcol]) > 0 &&
         timessearched[atrow][atcol] < 127)
     { int count = timessearched[atrow][atcol]+1;
       saynow ("Searching dead end (%d,%d) for the %d%s time...", 
