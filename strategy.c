@@ -226,6 +226,48 @@ int   strategize ()
 # define EYEFIRST	(20000)
 
 /*
+ * futileblows: a bow, crossbow or missile in the hand hits for 1d1, and
+ * Rogue 3.x takes 7 less our strength from the damage below 7: with
+ * strength 6 or less, or a minus on it, our blows do nothing.  Held by a
+ * cursed one, we hit a rust monster (whose blows do nothing to a hero
+ * with his armor off) thousands of times; Rogue 3.4 and 3.6 never let a
+ * hero starve, so we never ate, fainted, and fought on until the game
+ * was called hung (seeds 1028194, 1039994, 1090935, 1092342, 1134972 of
+ * Rogue 3.6).  So: a weapon that hurts, if we can wield one; our meal if
+ * it is due; bolts or arrows from the bow in our hand; the stairs down.
+ */
+
+static int futileblows (mdir)
+int mdir;
+{ int obj;
+
+  if (version > RV36A || currentweapon == NONE ||
+      inven[currentweapon].type == hitter ||
+      inven[currentweapon].type == wand ||
+      1 + wplusdam > 0)
+    return (0);
+
+  if (!cursedweapon && (obj = haveweapon (1, NOPRINT)) != NONE &&
+      obj != currentweapon && wield (obj))
+  { display ("Blows do no harm: wielding"); return (1); }
+
+  if (mealdue () && eat ())
+  { display ("Blows do no harm: eating"); return (1); }
+
+  if (wielding (thrower) && (obj = havemissile ()) != NONE &&
+      stlmatch (inven[obj].str,
+                stlmatch (inven[currentweapon].str, "crossbow") ?
+                "crossbow bolt" : "arrow"))
+  { display ("Blows do no harm: shooting");
+    throw (obj, mdir); return (1); }
+
+  if (godownstairs (RUNNING))
+  { display ("Blows do no harm: leaving"); return (1); }
+
+  return (0);
+}
+
+/*
  * fightmonster: looks for adjacent monsters. If found, it calls
  * battlestations to prepare for battle otherwise hacks with the 
  * weapon already in hand.
@@ -354,6 +396,9 @@ int   fightmonster ()
   { dwait (D_BATTLE, "Adjacent, but no direction known!");
     return (0);
   }
+
+  /* Blows that do no harm: something better, else away (see futileblows) */
+  if (futileblows (mdir)) return (1);
 
   /* If we could die this round, tell the user about it */
   if (danger >= Hp) display ("In trouble...");
