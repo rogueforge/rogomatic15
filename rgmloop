@@ -412,6 +412,15 @@ class Game:
                             % (self.seed, killer, level, score, text))
             except OSError:
                 pass
+        # RGMFIGHTALL: every fight, one line each (strategy.c fnallwrite)
+        try:
+            with open(os.path.join(self.dir, 'fightall.dbg')) as f:
+                lines = [l.strip() for l in f if l.strip()]
+            with open(os.path.join(self.cfg.dir, 'fightsall.csv'), 'a') as f:
+                for l in lines:
+                    f.write('%d,%s,%s,%s\n' % (self.seed, killer, level, l))
+        except OSError:
+            pass
         shutil.rmtree(self.dir, ignore_errors=True)
         trim_logs(self.cfg.rgmdir)
         return dict(time=time.strftime('%Y-%m-%d %H:%M:%S'), seed=self.seed,

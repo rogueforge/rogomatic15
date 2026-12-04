@@ -744,7 +744,7 @@ register char *mess, *mend;
       else if (MATCH("you are transfixed")) washit ("floating eye");
       else if (MATCH("you are frozen")) washit ("ice monster");
       else if (MATCH("you faint"))
-      { echoit=0; if (version < RV36A) { Ms[0] = hunger34 = 'F'; eatnow (); } }
+      { extern int faintcount; faintcount++; echoit=0; if (version < RV36A) { Ms[0] = hunger34 = 'F'; eatnow (); } }
       else if (MATCH("you freak out")) echoit = 0;
       else if (MATCH("you fell into a trap!")) ;
       else if (MATCH("yum*")) echoit=0;

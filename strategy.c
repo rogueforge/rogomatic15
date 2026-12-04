@@ -630,17 +630,27 @@ aftermelee ()
 
 extern char *getenv ();
 static char fnfirst[160], fnlast[160];
-static char lnbuf[1600];
+static char lnbuf[2400];
 static char lnleft[80] = "-:-:-::";
+
+static char fnprev[160];
+static void fnallwrite ()
+{ FILE *f = fopen ("fightall.dbg", "a");
+  if (f != NULL) { fprintf (f, "%s,%s\n", fnfirst, fnprev); fclose (f); }
+}
 
 static void fnwrite ()
 { FILE *f = fopen ("fight.dbg", "w");
   if (f != NULL) { fprintf (f, "%s,%s\n", fnfirst, fnlast); fclose (f); }
 }
 
+int faintcount = 0;		/* "You faint" seen this game (mess.c) */
 static void lnwrite ()
 { FILE *f = fopen ("levels.dbg", "w");
-  if (f != NULL) { fprintf (f, "%s\n", lnbuf); fclose (f); }
+  extern int larder;
+  /* (and a last entry as the game ends: E:turn:food:faints so far) */
+  if (f != NULL)
+  { fprintf (f, "%sE:%d:%d:%d\n", lnbuf, turns, larder, faintcount); fclose (f); }
 }
 
 static int fncount (otype, name)
@@ -662,10 +672,14 @@ void levelnote ()
   { enabled = (getenv ("RGMFIGHT") != NULL);
     if (enabled) atexit (lnwrite);
   }
-  if (!enabled || Level <= deepest || n > 1500) return;
+  if (!enabled || Level <= deepest || n > 2300) return;
   deepest = Level;
-  snprintf (lnbuf + n, sizeof (lnbuf) - n, "%d:%d:%d:%d:%d:%d:%s ",
-            Level, turns, Explev, Exp, Hpmax, Ac, lnleft);
+  /* (the food we carry on arrival and the faints so far, at the end:
+     a level's faints are the next entry's count less its own) */
+  { extern int larder;
+    snprintf (lnbuf + n, sizeof (lnbuf) - n, "%d:%d:%d:%d:%d:%d:%s:%d:%d ",
+              Level, turns, Explev, Exp, Hpmax, Ac, lnleft, larder, faintcount);
+  }
   strcpy (lnleft, "-:-:-::");
 }
 
@@ -706,7 +720,15 @@ char *monster; int danger, mdist, adj;
            unknown (rscroll) != NONE, unknown (wand) != NONE, ammo,
            stairrow != NONE, on (STAIRS) != 0,
            havewand ("") != NONE ? inven[havewand ("")].str : "");
-  if (turns - lastturn > 8) strcpy (fnfirst, fnlast);
+  /* (RGMFIGHTALL: every fight, not only the last, one line each as the
+     next begins (and at exit): its start and its end, as fight.dbg's) */
+  if (turns - lastturn > 8)
+  { static int all = -1;
+    if (all < 0) { all = (getenv ("RGMFIGHTALL") != NULL); if (all) atexit (fnallwrite); }
+    if (all && *fnfirst) fnallwrite ();
+    strcpy (fnfirst, fnlast);
+  }
+  strcpy (fnprev, fnlast);
   lastturn = turns;
 }
 
