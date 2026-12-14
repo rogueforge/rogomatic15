@@ -1007,7 +1007,8 @@ getrogver ()
     getrogue (ill, 2);
   }
 
-  if (stlmatch (versionstr, "3.6"))		version = RV36B;
+  if (stlmatch (versionstr, "3.4"))		version = RV36A;
+  else if (stlmatch (versionstr, "3.6"))	version = RV36B;
   else if (stlmatch (versionstr, "5.2"))	version = RV52A;
   else if (stlmatch (versionstr, "5.3"))	version = RV53A;
   else saynow ("What a strange version of Rogue! ");
