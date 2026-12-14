@@ -165,6 +165,10 @@ class Game:
         if cfg.version == '5.5':
             env['RGMROGUEOPTS'] = ('fruit=apricot,noflush,noaskme,step,'
                                    'nopassgo,menu=off')
+            # and no 50 ms pause for each square a missile or bolt
+            # flies (tick_pause): the player needs no animation, and
+            # the pauses took most of a game's time
+            env['ROGUE_NOANIM'] = '1'
         if cfg.check:
             env['ASAN_OPTIONS'] = ('detect_leaks=0:halt_on_error=1:log_path='
                                    + os.path.join(self.dir, 'memcheck'))
