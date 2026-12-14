@@ -143,6 +143,8 @@ register char *mess, *mend;
 
     case 'c': 
       if (MATCH("call it*")) echoit=0;   /* Handled in getrogue() */
+      /* Rogue 3.4, of armor we tried to take off */
+      else if (MATCH("can't get it off")) curseditem ();
       else unknown++;
       break;
 
@@ -452,6 +454,8 @@ register char *mess, *mend;
     default:
       if (MATCH( "* gold pieces")) { echoit=0; countgold (res1); }
       else if (MATCH("(mctesq was here)")) echoit=0;
+      /* Rogue 3.4, asked to inventory an item we do not have */
+      else if (MATCH("'*' not in pack")) echoit=0;
       else if (MATCH("'*'*: *")) { echoit=0; mapcharacter (*res1, res3); }
       else if (*mess == '+' || *mess == '-' || ISDIGIT (*mess)) ;
       else unknown++;      

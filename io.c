@@ -339,6 +339,9 @@ int   onat;                             /* 0 ==> Wait for waitstr
     resetinv();
   }
 
+  /* Rogue 3.4 says only that 'z' is not in the pack, not what is */
+  if (version == RV36A) checkrange = 0;
+
   if (version < RV53A && checkrange && !pending ())
   { command (T_OTHER, "Iz"); checkrange = 0; }
  
