@@ -136,7 +136,7 @@ def main():
     seed = cfg.seed if cfg.seed is not None else int(m.group(2)) if m else None
     if seed is None:
         sys.exit('rgmrerun: no seed in the log, give one with --seed')
-    name = m.group(1)[:70] if m else 'Rog-O-Matic XIV'
+    name = m.group(1)[:70] if m else 'Rog-O-Matic XV'
 
     terminfo = os.path.join(HERE, 'runs', 'terminfo')
     if not os.path.exists(os.path.join(terminfo, 'r', 'rg')):

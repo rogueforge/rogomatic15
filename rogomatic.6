@@ -256,7 +256,7 @@ File command. The next argument is the file name of the
 .I Rogue
 executable to use.
 .I Rog-O-Matic
-will play versions 3.6, 5.2, and 5.3;
+will play versions 3.4, 3.6, 4.22, 5.2, 5.3 and 5.4, and PC Rogue 1.48;
 .I rogomatic -f /usr/games/rogue
 Would run 
 .I Rog-O-Matic
@@ -265,7 +265,7 @@ against the standard system
 game.  You can run Rog-O-Matic on modified rogues using this option,
 but be warned that the interface must be completely compatible with
 one of the standard versions of Rogue listed, and the version number
-printed must be either "3.6," "5.2," or "5.3."
+printed must be that of one of them.
 .TP
 .B -n
 No score to beat.  Without this option
@@ -421,6 +421,9 @@ command to save the game, and then re-start with "rogomatic -r". Sometimes
 you will have to use transparent mode to get it down to the next level
 before turning it loose again.
 .SH HISTORY
+.TP
+14-Dec-26  Nicholas Kisseberth
+New version XV: plays Rogue 3.4, 4.22 and 5.4 and PC Rogue 1.48 as well.
 .TP
 03-Jul-86  Michael Mauldin (mlm) at Carnegie-Mellon University
 Installed in /usr/misc, added documentation for rgmhist and rgmscatter.

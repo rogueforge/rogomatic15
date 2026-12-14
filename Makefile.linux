@@ -1,5 +1,5 @@
 #
-# Makefile for building Rog-O-Matic XIV with gcc or clang on Linux
+# Makefile for building Rog-O-Matic XV with gcc or clang on Linux
 #
 # CFLAGS may be replaced, with a distribution's own flags for one.
 # REQUIRED comes after it, so that nothing in CFLAGS undoes it, and

@@ -85,7 +85,7 @@
  * Roman numeral.  It must be defined.
  */
 
-# define RGMVER		"XIV"
+# define RGMVER		"XV"
 
 /* 
  * This is the standard system version of Rogue, and is used if "rogue"

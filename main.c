@@ -3,7 +3,7 @@
  */
 
 /*=========================================================================
- * Rog-O-Matic XIV
+ * Rog-O-Matic XV
  * Automatically exploring the dungeons of doom
  * Copyright (C) 1985 by Appel, Jacobson, Hamey, and Mauldin
  *
@@ -40,6 +40,7 @@
  *              XII.  Hamey, Mauldin,  06/83             [Fixes, New Replay]
  *              XIII. Mauldin, Hamey,  11/83             [Fixes, Rogue 5.3]
  *              XIV.  Mauldin          01/85             [Fixes, UT mods]
+ *              XV.   Kisseberth       12/26             [Rogue 3.4, 4.22, 5.4, PC 1.48]
  *
  * General:
  *
