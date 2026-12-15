@@ -736,6 +736,8 @@ terpbot ()
     }
   }
 
+  armorfromac ();			/* Rogue 3.4: the modifier of our armor */
+
   /* Monitor changes in some variables */
   if (screen[23][78] == 'X') screen[23][78] = ' ';	/* Restore blank */
   if (oldlev != Level)       { levelnote (); newlevel (); }

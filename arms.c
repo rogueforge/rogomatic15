@@ -55,6 +55,32 @@ int havearmor (k, print, rustproof)
 
 armorclass (i)
 int i;
+{ int class = armorbase (i);
+
+  if (class == 1000) return (1000);
+
+  /* Know the modifier exactly */
+  if (inven[i].phit != UNKNOWN)
+    class -= inven[i].phit;
+
+  /* Can remove curse, so assume it is +2 armor */
+  else if (havenamed (rscroll, "remove curse") != NONE)
+    class -= 2;
+
+  /* Can't remove curse, assume it is -2 armor */
+  else
+    class += 2;
+
+  return (class);
+}
+
+/*
+ * armorbase: the armor class of a piece of armor with no modifier, by
+ * its name; 1000 if it is no armor.
+ */
+
+armorbase (i)
+int i;
 { int class;
 
   if (i < 0 || inven[i].type != armor)
@@ -70,19 +96,25 @@ int i;
   else if (stlmatch (inven[i].str, "plate"))     class = 3;
   else                                           class = 1000;
 
-  /* Know the modifier exactly */
-  if (inven[i].phit != UNKNOWN)
-    class -= inven[i].phit;
-
-  /* Can remove curse, so assume it is +2 armor */
-  else if (havenamed (rscroll, "remove curse") != NONE)
-    class -= 2;
-
-  /* Can't remove curse, assume it is -2 armor */
-  else
-    class += 2;
-
   return (class);
+}
+
+/*
+ * armorfromac: Rogue 3.4 has no rings, nor anything else that changes
+ * our armor class but the armor we wear, so the Ac of the status line is
+ * that armor's class.  It does not tell us the modifier of the armor we
+ * start with (no ISKNOW), and armorclass took that armor for -2: ring
+ * mail of class 9, which willrust takes for no armor at all, so nothing
+ * kept it from rust monsters.  Read the modifier off the status line,
+ * and again after rust has taken some of it.
+ */
+
+armorfromac ()
+{ int base;
+
+  if (version != RV34A || currentarmor == NONE) return;
+  if ((base = armorbase (currentarmor)) == 1000) return;
+  inven[currentarmor].phit = base - Ac;
 }
 
 /*
